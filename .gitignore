@@ -1,0 +1,43 @@
+# Built APK output
+dist/
+
+# Gradle files
+.gradle/
+build/
+app/build/
+local.properties
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Android
+*.apk
+*.ap_
+*.dex
+*.class
+gen/
+out/
+bin/
+
+# Signing configs
+*.jks
+*.keystore
+signing.properties
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Kotlin
+*.kotlin_module
+
+# Proguard
+proguard/
+
+# Test outputs
+app/src/androidTest/

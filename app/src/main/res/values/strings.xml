@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wi-Fi Analyzer</string>
+    
+    <!-- Bottom navigation -->
+    <string name="nav_networks">Sítě</string>
+    <string name="nav_channels">Kanály</string>
+    <string name="nav_signal">Signál</string>
+    <string name="nav_connection">Připojení</string>
+    
+    <!-- Networks screen -->
+    <string name="search_hint">Hledat SSID nebo BSSID…</string>
+    <string name="filter_all">Vše</string>
+    <string name="filter_2_4ghz">2,4 GHz</string>
+    <string name="filter_5ghz">5 GHz</string>
+    <string name="filter_6ghz">6 GHz</string>
+    <string name="sort_signal">Síla signálu</string>
+    <string name="sort_channel">Kanál</string>
+    <string name="sort_ssid">SSID</string>
+    <string name="scan_button">Skenovat</string>
+    <string name="last_scan">Poslední sken:</string>
+    <string name="networks_count">%d sítí</string>
+    <string name="no_networks">Žádné sítě nalezeny</string>
+    <string name="hidden_network">Skrytá síť</string>
+    <string name="auto_scan">Automatické skenování</string>
+    <string name="auto_scan_enabled">Povoleno</string>
+    <string name="auto_scan_interval">Interval: %d sekund</string>
+    
+    <!-- Permissions -->
+    <string name="permission_required">Chybí oprávnění</string>
+    <string name="permission_location_needed">Pro vyhledávání Wi-Fi sítí je potřeba oprávnění k přístupu k poloze a blízkým zařízením.</string>
+    <string name="grant_permission">Povolit oprávnění</string>
+    <string name="location_disabled">Poloha je vypnutá</string>
+    <string name="location_needed">Android vyžaduje zapnutou polohu pro vyhledávání Wi-Fi sítí.</string>
+    <string name="enable_location">Zapnout polohu</string>
+    <string name="wifi_disabled">Wi-Fi je vypnuté</string>
+    <string name="wifi_needed">Zapněte Wi-Fi pro vyhledávání sítí.</string>
+    <string name="wifi_settings">Nastavení Wi-Fi</string>
+    
+    <!-- Throttling tip -->
+    <string name="throttling_title">Omezení vyhledávání Wi-Fi</string>
+    <string name="throttling_description">Android omezuje vyhledávání na 4 skeny za 2 minuty. Pro rychlejší skenování můžete toto omezení vypnout v Možnostech pro vývojáře:</string>
+    <string name="throttling_path">Nastavení → Systém → Možnosti pro vývojáře → Omezení vyhledávání Wi-Fi → Vypnout</string>
+    <string name="developer_options">Možnosti pro vývojáře</string>
+    
+    <!-- Channels screen -->
+    <string name="channel_occupancy">Obsazenost kanálů</string>
+    <string name="recommended_channels">Doporučené kanály</string>
+    <string name="no_networks_on_band">Žádné sítě na %s</string>
+    <string name="channel">CH %d</string>
+    <string name="dfs_channel">DFS kanál (radar)</string>
+    <string name="psc_channel">PSC kanál (preferovaný)</string>
+    <string name="non_overlapping">nepřekrývající se kanál</string>
+    
+    <!-- Channel scores -->
+    <string name="score_excellent">Výborný kanál</string>
+    <string name="score_good">Dobrý kanál</string>
+    <string name="score_average">Průměrný kanál</string>
+    <string name="score_weak">Slabý kanál</string>
+    <string name="score_poor">Nevhodný kanál</string>
+    <string name="no_interference">bez rušení</string>
+    
+    <!-- Signal screen -->
+    <string name="signal_over_time">Síla signálu v čase</string>
+    <string name="pause">Pozastavit</string>
+    <string name="resume">Pokračovat</string>
+    <string name="clear_history">Vymazat historii</string>
+    <string name="recording_paused">Nahrávání pozastaveno</string>
+    <string name="select_networks">Vyberte sítě pro sledování signálu</string>
+    <string name="or_connect">Nebo se připojte k Wi-Fi síti</string>
+    <string name="current">Aktuální</string>
+    <string name="min">Min</string>
+    <string name="avg">Průměr</string>
+    <string name="max">Max</string>
+    <string name="connected">Připojeno</string>
+    <string name="roaming_transitions">%d roaming přechod</string>
+    <string name="roaming_transitions_plural">%d roaming přechodů</string>
+    <string name="available_networks">Dostupné sítě pro sledování</string>
+    
+    <!-- Connection screen -->
+    <string name="not_connected">Nejste připojeni k Wi-Fi</string>
+    <string name="connect_hint">Připojte se k Wi-Fi síti pro zobrazení detailů připojení</string>
+    <string name="wifi_info">Informace o Wi-Fi</string>
+    <string name="link_speed">Rychlost připojení</string>
+    <string name="network_info">Síťové údaje</string>
+    <string name="tips">Tipy</string>
+    <string name="connection_ok">Vaše Wi-Fi připojení vypadá dobře! ✓</string>
+    
+    <!-- Detail labels -->
+    <string name="bssid">BSSID</string>
+    <string name="frequency">Frekvence</string>
+    <string name="channel_label">Kanál</string>
+    <string name="band">Pásmo</string>
+    <string name="channel_width">Šířka kanálu</string>
+    <string name="wifi_standard">Wi-Fi standard</string>
+    <string name="security">Zabezpečení</string>
+    <string name="tx_speed">TX rychlost</string>
+    <string name="rx_speed">RX rychlost</string>
+    <string name="max_tx">Max TX</string>
+    <string name="max_rx">Max RX</string>
+    <string name="ipv4_address">IPv4 adresa</string>
+    <string name="subnet_mask">Maska podsítě</string>
+    <string name="gateway">Brána</string>
+    <string name="dns_servers">DNS servery</string>
+    <string name="ipv6_addresses">IPv6 adresy</string>
+    
+    <!-- Signal quality -->
+    <string name="signal_excellent">Výborný</string>
+    <string name="signal_good">Dobrý</string>
+    <string name="signal_fair">Průměrný</string>
+    <string name="signal_weak">Slabý</string>
+    <string name="signal_very_weak">Velmi slabý</string>
+    
+    <!-- Security types -->
+    <string name="security_open">Otevřená</string>
+    <string name="security_wep">WEP</string>
+    <string name="security_wpa">WPA</string>
+    <string name="security_wpa2">WPA2</string>
+    <string name="security_wpa3">WPA3</string>
+    <string name="security_wpa2_wpa3">WPA2/WPA3</string>
+    <string name="security_owe">OWE</string>
+    <string name="security_eap">WPA2-Enterprise</string>
+    <string name="security_eap_wpa3">WPA3-Enterprise</string>
+    <string name="security_unknown">Neznámé</string>
+    
+    <!-- Bands -->
+    <string name="band_2_4ghz">2,4 GHz</string>
+    <string name="band_5ghz">5 GHz</string>
+    <string name="band_6ghz">6 GHz</string>
+    
+    <!-- Units -->
+    <string name="dbm">dBm</string>
+    <string name="mhz">MHz</string>
+    <string name="mbps">Mbps</string>
+</resources>
