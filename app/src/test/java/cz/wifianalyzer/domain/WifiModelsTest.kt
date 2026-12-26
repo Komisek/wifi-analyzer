@@ -91,6 +91,16 @@ class WifiModelsTest {
     fun `SecurityType fromAndroidSecurityType handles OWE`() {
         assertEquals(SecurityType.OWE, SecurityType.fromAndroidSecurityType(intArrayOf(6)))
     }
+
+    @Test
+    fun `SecurityType fromWifiInfoSecurityType maps current connection security`() {
+        assertEquals(SecurityType.OPEN, SecurityType.fromWifiInfoSecurityType(0))
+        assertEquals(SecurityType.WPA2, SecurityType.fromWifiInfoSecurityType(2))
+        assertEquals(SecurityType.WPA3, SecurityType.fromWifiInfoSecurityType(4))
+        assertEquals(SecurityType.EAP, SecurityType.fromWifiInfoSecurityType(3))
+        assertEquals(SecurityType.OWE, SecurityType.fromWifiInfoSecurityType(6))
+        assertEquals(SecurityType.UNKNOWN, SecurityType.fromWifiInfoSecurityType(-1))
+    }
     
     // ==================== WifiNetwork Tests ====================
     
@@ -256,6 +266,59 @@ class WifiModelsTest {
         assertEquals(-55.0, history.avgRssi!!, 0.01)
     }
     
+    @Test
+    fun `ConnectedWifiInfo hides vendor when BSSID is redacted`() {
+        val info = ConnectedWifiInfo(
+            ssid = "<unknown ssid>",
+            bssid = "02:00:00:00:00:00",
+            rssi = -67,
+            frequencyMhz = 2462,
+            channelWidth = ChannelWidth.WIDTH_20_MHZ,
+            wifiStandard = WifiStandard.WIFI_4,
+            securityType = SecurityType.UNKNOWN,
+            txLinkSpeedMbps = 52,
+            rxLinkSpeedMbps = 104,
+            maxTxLinkSpeedMbps = 0,
+            maxRxLinkSpeedMbps = 0,
+            ipv4Address = null,
+            ipv6Addresses = emptyList(),
+            gateway = null,
+            dnsServers = emptyList(),
+            subnetPrefixLength = null
+        )
+
+        assertTrue(info.isSsidRedacted)
+        assertTrue(info.isBssidRedacted)
+        assertEquals("<unknown ssid>", info.displaySsid)
+        assertEquals("", info.vendor)
+    }
+
+    @Test
+    fun `ConnectedWifiInfo exposes vendor for a real BSSID`() {
+        val info = ConnectedWifiInfo(
+            ssid = "\"Komiskovi\"",
+            bssid = "24:5A:4C:11:22:33",
+            rssi = -55,
+            frequencyMhz = 2462,
+            channelWidth = ChannelWidth.WIDTH_20_MHZ,
+            wifiStandard = WifiStandard.WIFI_4,
+            securityType = SecurityType.WPA2,
+            txLinkSpeedMbps = 52,
+            rxLinkSpeedMbps = 104,
+            maxTxLinkSpeedMbps = 0,
+            maxRxLinkSpeedMbps = 0,
+            ipv4Address = null,
+            ipv6Addresses = emptyList(),
+            gateway = null,
+            dnsServers = emptyList(),
+            subnetPrefixLength = null
+        )
+
+        assertEquals("Komiskovi", info.displaySsid)
+        assertEquals("Ubiquiti", info.vendor)
+        assertFalse(info.isBssidRedacted)
+    }
+
     @Test
     fun `NetworkSignalHistory handles empty measurements`() {
         val history = NetworkSignalHistory(

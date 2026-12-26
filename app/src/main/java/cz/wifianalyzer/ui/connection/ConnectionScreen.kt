@@ -2,29 +2,35 @@ package cz.wifianalyzer.ui.connection
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cz.wifianalyzer.domain.ConnectedWifiInfo
 import cz.wifianalyzer.domain.FrequencyChannelMapper
+import cz.wifianalyzer.domain.NetworkSignalHistory
 import cz.wifianalyzer.ui.WifiAnalyzerViewModel
+import cz.wifianalyzer.ui.components.SignalHistoryChart
 import cz.wifianalyzer.ui.components.SignalMeter
 import cz.wifianalyzer.ui.theme.SignalColors
 
 @Composable
 fun ConnectionScreen(viewModel: WifiAnalyzerViewModel) {
     val connectedWifi by viewModel.connectedWifi.collectAsState()
+    val connectedHistory by viewModel.connectedSignalHistory.collectAsState()
     
     if (connectedWifi == null) {
         NotConnectedState()
     } else {
-        ConnectedState(wifiInfo = connectedWifi!!)
+        ConnectedState(
+            wifiInfo = connectedWifi!!,
+            signalHistory = connectedHistory
+        )
     }
 }
 
@@ -65,7 +71,10 @@ private fun NotConnectedState() {
 }
 
 @Composable
-private fun ConnectedState(wifiInfo: ConnectedWifiInfo) {
+private fun ConnectedState(
+    wifiInfo: ConnectedWifiInfo,
+    signalHistory: NetworkSignalHistory?
+) {
     val signalColor = SignalColors.forRssi(wifiInfo.rssi)
     
     LazyColumn(
@@ -144,6 +153,13 @@ private fun ConnectedState(wifiInfo: ConnectedWifiInfo) {
                 }
             }
         }
+
+        item {
+            ConnectedSignalHistoryCard(
+                wifiInfo = wifiInfo,
+                history = signalHistory
+            )
+        }
         
         // Wi-Fi details
         item {
@@ -156,13 +172,16 @@ private fun ConnectedState(wifiInfo: ConnectedWifiInfo) {
                     
                     Spacer(modifier = Modifier.height(12.dp))
                     
-                    DetailRow("BSSID", wifiInfo.bssid)
+                    DetailRow("BSSID", wifiInfo.displayBssid)
                     DetailRow("Frekvence", "${wifiInfo.frequencyMhz} MHz")
                     DetailRow("Kanál", "${wifiInfo.channel}")
                     DetailRow("Pásmo", wifiInfo.band.label)
                     DetailRow("Šířka kanálu", wifiInfo.channelWidth.label)
                     DetailRow("Wi-Fi standard", wifiInfo.wifiStandard.label)
                     DetailRow("Zabezpečení", wifiInfo.securityType.label)
+                    if (wifiInfo.vendor.isNotBlank()) {
+                        DetailRow("Výrobce AP", wifiInfo.vendor)
+                    }
                 }
             }
         }
@@ -372,5 +391,136 @@ private fun DetailRow(
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Medium
         )
+    }
+}
+
+@Composable
+private fun ConnectedSignalHistoryCard(
+    wifiInfo: ConnectedWifiInfo,
+    history: NetworkSignalHistory?
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            SectionHeader(
+                icon = Icons.Default.Timeline,
+                title = "Síla signálu v čase"
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (history == null || history.measurements.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(160.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Načítám průběh signálu…",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                SignalHistoryChart(
+                    histories = listOf(history),
+                    height = 180.dp,
+                    showRoamingMarkers = true
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    SignalStat(
+                        label = "Aktuální",
+                        value = history.currentRssi?.let { "$it dBm" } ?: "—",
+                        valueColor = history.currentRssi?.let { SignalColors.forRssi(it) }
+                            ?: MaterialTheme.colorScheme.onSurface
+                    )
+                    SignalStat(
+                        label = "Min",
+                        value = history.minRssi?.let { "$it dBm" } ?: "—"
+                    )
+                    SignalStat(
+                        label = "Průměr",
+                        value = history.avgRssi?.let { "${it.toInt()} dBm" } ?: "—"
+                    )
+                    SignalStat(
+                        label = "Max",
+                        value = history.maxRssi?.let { "$it dBm" } ?: "—"
+                    )
+                }
+
+                if (history.roamingChanges > 0) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.SwapHoriz,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = roamingLabel(history.roamingChanges),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                    }
+                } else if (!wifiInfo.isBssidRedacted) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Sleduji ${wifiInfo.displaySsid} • ${wifiInfo.displayBssid}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SignalStat(
+    label: String,
+    value: String,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = valueColor
+        )
+    }
+}
+
+private fun roamingLabel(count: Int): String {
+    val suffix = when {
+        count == 1 -> ""
+        count in 2..4 -> "y"
+        else -> "ů"
+    }
+    return if (count == 1) {
+        "1 roaming přechod"
+    } else {
+        "$count roaming přechod$suffix"
     }
 }

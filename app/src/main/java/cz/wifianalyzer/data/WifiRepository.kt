@@ -18,12 +18,9 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import cz.wifianalyzer.domain.*
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.callbackFlow
 import java.net.Inet4Address
 import java.net.Inet6Address
 
@@ -31,44 +28,46 @@ import java.net.Inet6Address
  * Repository for Wi-Fi scanning and connection monitoring
  */
 class WifiRepository(private val context: Context) {
-    
-    private val wifiManager: WifiManager = 
+
+    private val wifiManager: WifiManager =
         context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-    
+
     private val connectivityManager: ConnectivityManager =
         context.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    
+
     private val locationManager: LocationManager =
         context.applicationContext.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-    
+
     private val _scanResults = MutableStateFlow<List<WifiNetwork>>(emptyList())
     val scanResults: StateFlow<List<WifiNetwork>> = _scanResults.asStateFlow()
-    
-    private val _lastScanTimestamp = MutableStateFlow<Long>(0)
+
+    private val _lastScanTimestamp = MutableStateFlow(0L)
     val lastScanTimestamp: StateFlow<Long> = _lastScanTimestamp.asStateFlow()
-    
+
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
-    
+
     private val _connectedWifi = MutableStateFlow<ConnectedWifiInfo?>(null)
     val connectedWifi: StateFlow<ConnectedWifiInfo?> = _connectedWifi.asStateFlow()
-    
+
     private var scanReceiver: BroadcastReceiver? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    
+    private var lastWifiNetwork: Network? = null
+    private var lastCallbackCapabilities: NetworkCapabilities? = null
+
     /**
      * Check if Wi-Fi is enabled
      */
     fun isWifiEnabled(): Boolean = wifiManager.isWifiEnabled
-    
+
     /**
      * Check if location services are enabled (required for Wi-Fi scanning)
      */
     fun isLocationEnabled(): Boolean {
         return locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
-                locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+            locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
     }
-    
+
     /**
      * Check if required permissions are granted
      */
@@ -76,7 +75,7 @@ class WifiRepository(private val context: Context) {
         val fineLocation = ContextCompat.checkSelfPermission(
             context, Manifest.permission.ACCESS_FINE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-        
+
         val nearbyDevices = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 context, Manifest.permission.NEARBY_WIFI_DEVICES
@@ -84,10 +83,19 @@ class WifiRepository(private val context: Context) {
         } else {
             true
         }
-        
+
         return fineLocation && nearbyDevices
     }
-    
+
+    /**
+     * Check if location permission is granted. Required to read unredacted SSID/BSSID.
+     */
+    fun hasLocationPermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
     /**
      * Get required permissions list based on API level
      */
@@ -98,13 +106,13 @@ class WifiRepository(private val context: Context) {
         }
         return permissions
     }
-    
+
     /**
      * Start listening for scan results
      */
     fun startScanResultsListener() {
         if (scanReceiver != null) return
-        
+
         scanReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == WifiManager.SCAN_RESULTS_AVAILABLE_ACTION) {
@@ -113,14 +121,17 @@ class WifiRepository(private val context: Context) {
                 }
             }
         }
-        
+
         val filter = IntentFilter(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION)
-        context.registerReceiver(scanReceiver, filter)
-        
-        // Also process any existing results
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(scanReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            context.registerReceiver(scanReceiver, filter)
+        }
+
         processScanResults(true)
     }
-    
+
     /**
      * Stop listening for scan results
      */
@@ -128,13 +139,13 @@ class WifiRepository(private val context: Context) {
         scanReceiver?.let {
             try {
                 context.unregisterReceiver(it)
-            } catch (e: IllegalArgumentException) {
+            } catch (_: IllegalArgumentException) {
                 // Receiver not registered
             }
         }
         scanReceiver = null
     }
-    
+
     /**
      * Trigger a new Wi-Fi scan
      * @return true if scan was started successfully
@@ -144,72 +155,102 @@ class WifiRepository(private val context: Context) {
         if (!hasRequiredPermissions()) return false
         if (!isWifiEnabled()) return false
         if (!isLocationEnabled()) return false
-        
+
         _isScanning.value = true
         return wifiManager.startScan()
     }
-    
+
     /**
      * Process scan results from WifiManager
      */
     private fun processScanResults(success: Boolean) {
         _isScanning.value = false
-        
+
         if (!hasRequiredPermissions()) return
-        
+
         try {
             val results = wifiManager.scanResults
             _scanResults.value = results.map { it.toWifiNetwork() }
             _lastScanTimestamp.value = System.currentTimeMillis()
-        } catch (e: SecurityException) {
+            refreshConnectedWifi()
+        } catch (_: SecurityException) {
             // Permission denied
         }
     }
-    
+
     /**
-     * Start monitoring connected Wi-Fi state
+     * Start monitoring connected Wi-Fi state.
+     * On Android 12+ the callback must request location info, otherwise SSID/BSSID
+     * are redacted as "<unknown ssid>" / "02:00:00:00:00:00".
      */
     fun startConnectionMonitor() {
         if (networkCallback != null) return
-        
-        networkCallback = object : ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(
-                network: Network,
-                networkCapabilities: NetworkCapabilities
+
+        networkCallback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            object : ConnectivityManager.NetworkCallback(
+                ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO
             ) {
-                if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                    updateConnectedWifiInfo(network)
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities
+                ) {
+                    handleWifiCapabilities(network, networkCapabilities)
+                }
+
+                override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
+                    val capabilities = lastCallbackCapabilities
+                        ?: connectivityManager.getNetworkCapabilities(network)
+                    if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
+                        publishConnectedWifi(network, capabilities)
+                    }
+                }
+
+                override fun onLost(network: Network) {
+                    if (network == lastWifiNetwork) {
+                        lastWifiNetwork = null
+                        lastCallbackCapabilities = null
+                        _connectedWifi.value = null
+                    }
                 }
             }
-            
-            override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
-                val capabilities = connectivityManager.getNetworkCapabilities(network)
-                if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
-                    updateConnectedWifiInfo(network)
+        } else {
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onCapabilitiesChanged(
+                    network: Network,
+                    networkCapabilities: NetworkCapabilities
+                ) {
+                    handleWifiCapabilities(network, networkCapabilities)
                 }
-            }
-            
-            override fun onLost(network: Network) {
-                _connectedWifi.value = null
+
+                override fun onLost(network: Network) {
+                    if (network == lastWifiNetwork) {
+                        lastWifiNetwork = null
+                        lastCallbackCapabilities = null
+                        _connectedWifi.value = null
+                    }
+                }
             }
         }
-        
+
         val request = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .build()
-        
+
         connectivityManager.registerNetworkCallback(request, networkCallback!!)
-        
-        // Initial update
-        val activeNetwork = connectivityManager.activeNetwork
-        if (activeNetwork != null) {
-            val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
-            if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
-                updateConnectedWifiInfo(activeNetwork)
-            }
+        refreshConnectedWifi()
+    }
+
+    private fun handleWifiCapabilities(
+        network: Network,
+        networkCapabilities: NetworkCapabilities
+    ) {
+        if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            lastWifiNetwork = network
+            lastCallbackCapabilities = networkCapabilities
+            publishConnectedWifi(network, networkCapabilities)
         }
     }
-    
+
     /**
      * Stop monitoring connected Wi-Fi state
      */
@@ -217,89 +258,104 @@ class WifiRepository(private val context: Context) {
         networkCallback?.let {
             try {
                 connectivityManager.unregisterNetworkCallback(it)
-            } catch (e: IllegalArgumentException) {
+            } catch (_: IllegalArgumentException) {
                 // Callback not registered
             }
         }
         networkCallback = null
     }
-    
+
     /**
-     * Update connected Wi-Fi info
+     * Re-register the connection monitor after runtime permissions are granted
+     * so FLAG_INCLUDE_LOCATION_INFO can return the real SSID/BSSID.
+     */
+    fun refreshConnectionMonitor() {
+        stopConnectionMonitor()
+        startConnectionMonitor()
+        refreshConnectedWifi()
+    }
+
+    /**
+     * Re-read the current connection using the latest callback capabilities,
+     * WifiManager connection info and scan results.
+     */
+    fun refreshConnectedWifi() {
+        val network = lastWifiNetwork ?: connectivityManager.activeNetwork
+        if (network == null) {
+            if (!isWifiEnabled()) {
+                _connectedWifi.value = null
+            }
+            return
+        }
+
+        val capabilities = lastCallbackCapabilities
+            ?: connectivityManager.getNetworkCapabilities(network)
+        if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true) {
+            lastWifiNetwork = network
+            publishConnectedWifi(network, capabilities)
+        } else if (!isWifiEnabled()) {
+            _connectedWifi.value = null
+        }
+    }
+
+    /**
+     * Sample the live connected RSSI from WifiInfo / WifiManager.
+     * This is independent of scan throttling and is safe to call every second.
+     */
+    fun sampleLiveConnection(): ConnectedWifiInfo? {
+        refreshConnectedWifi()
+        return _connectedWifi.value
+    }
+
+    /**
+     * Update connected Wi-Fi info from callback capabilities, WifiManager and scans.
      */
     @Suppress("DEPRECATION")
-    private fun updateConnectedWifiInfo(network: Network) {
+    private fun publishConnectedWifi(network: Network, capabilities: NetworkCapabilities?) {
         try {
-            val capabilities = connectivityManager.getNetworkCapabilities(network)
             val linkProperties = connectivityManager.getLinkProperties(network)
-            val wifiInfo = capabilities?.transportInfo as? WifiInfo
-            
-            if (wifiInfo == null) {
+            val wifiInfo = readBestWifiInfo(capabilities) ?: run {
                 _connectedWifi.value = null
                 return
             }
-            
-            val ssid = wifiInfo.ssid?.removePrefix("\"")?.removeSuffix("\"") ?: ""
-            val bssid = wifiInfo.bssid ?: ""
+
+            val resolved = ConnectedNetworkIdentity.resolve(
+                ssid = wifiInfo.ssid,
+                bssid = wifiInfo.bssid,
+                frequencyMhz = wifiInfo.frequency,
+                scans = _scanResults.value
+            )
+
             val rssi = wifiInfo.rssi
             val frequency = wifiInfo.frequency
-            
-            val channelWidth = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                ChannelWidth.fromAndroidChannelWidth(
-                    capabilities.transportInfo?.let { 
-                        (it as? WifiInfo)?.let { info ->
-                            // Try to get channel bandwidth from scan results for this BSSID
-                            wifiManager.scanResults.find { scan -> 
-                                scan.BSSID == bssid 
-                            }?.channelWidth ?: 0
-                        }
-                    } ?: 0
+            val matchedScan = resolved.matchedScan
+                ?: ConnectedNetworkIdentity.matchScan(
+                    resolved.ssid,
+                    resolved.bssid,
+                    frequency,
+                    _scanResults.value
                 )
-            } else {
-                ChannelWidth.UNKNOWN
-            }
-            
-            val wifiStandard = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+
+            val channelWidth = matchedScan?.channelWidth ?: ChannelWidth.UNKNOWN
+            val wifiStandard = if (wifiInfo.wifiStandard != 0) {
                 WifiStandard.fromAndroidStandard(wifiInfo.wifiStandard, frequency)
             } else {
-                WifiStandard.UNKNOWN
+                matchedScan?.wifiStandard ?: WifiStandard.UNKNOWN
             }
-            
-            val securityType = wifiManager.scanResults.find { it.BSSID == bssid }?.let {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    SecurityType.fromAndroidSecurityType(it.securityTypes)
-                } else {
-                    @Suppress("DEPRECATION")
-                    parseSecurityFromCapabilities(it.capabilities)
-                }
-            } ?: SecurityType.UNKNOWN
-            
+
+            val securityType = resolveSecurityType(wifiInfo, matchedScan)
+
             val txLinkSpeed = wifiInfo.linkSpeed
-            val rxLinkSpeed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                wifiInfo.rxLinkSpeedMbps
-            } else {
-                0
-            }
-            
-            val maxTxSpeed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                wifiInfo.maxSupportedTxLinkSpeedMbps
-            } else {
-                0
-            }
-            
-            val maxRxSpeed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                wifiInfo.maxSupportedRxLinkSpeedMbps
-            } else {
-                0
-            }
-            
-            // Get IP addresses
+            val rxLinkSpeed = wifiInfo.rxLinkSpeedMbps
+            val maxTxSpeed = wifiInfo.maxSupportedTxLinkSpeedMbps
+            val maxRxSpeed = wifiInfo.maxSupportedRxLinkSpeedMbps
+
             var ipv4: String? = null
             val ipv6List = mutableListOf<String>()
             var gateway: String? = null
             val dnsList = mutableListOf<String>()
             var prefixLength: Int? = null
-            
+
             linkProperties?.let { lp ->
                 lp.linkAddresses.forEach { la ->
                     when (la.address) {
@@ -312,21 +368,21 @@ class WifiRepository(private val context: Context) {
                         }
                     }
                 }
-                
+
                 lp.routes.forEach { route ->
                     if (route.isDefaultRoute) {
                         gateway = route.gateway?.hostAddress
                     }
                 }
-                
+
                 lp.dnsServers.forEach { dns ->
                     dns.hostAddress?.let { dnsList.add(it) }
                 }
             }
-            
+
             _connectedWifi.value = ConnectedWifiInfo(
-                ssid = ssid,
-                bssid = bssid,
+                ssid = resolved.ssid,
+                bssid = resolved.bssid,
                 rssi = rssi,
                 frequencyMhz = frequency,
                 channelWidth = channelWidth,
@@ -342,15 +398,38 @@ class WifiRepository(private val context: Context) {
                 dnsServers = dnsList,
                 subnetPrefixLength = prefixLength
             )
-        } catch (e: SecurityException) {
+        } catch (_: SecurityException) {
             _connectedWifi.value = null
         }
     }
-    
+
+    @Suppress("DEPRECATION")
+    private fun readBestWifiInfo(capabilities: NetworkCapabilities?): WifiInfo? {
+        val fromCallback = capabilities?.transportInfo as? WifiInfo
+        val fromManager = try {
+            wifiManager.connectionInfo
+        } catch (_: SecurityException) {
+            null
+        }
+
+        val candidates = listOfNotNull(fromCallback, fromManager)
+        return candidates.firstOrNull { !ConnectedNetworkIdentity.isRedactedBssid(it.bssid) }
+            ?: candidates.firstOrNull { !ConnectedNetworkIdentity.isRedactedSsid(it.ssid) }
+            ?: candidates.firstOrNull()
+    }
+
+    private fun resolveSecurityType(wifiInfo: WifiInfo, matchedScan: WifiNetwork?): SecurityType {
+        val currentSecurityType = wifiInfo.currentSecurityType
+        if (currentSecurityType != WifiInfo.SECURITY_TYPE_UNKNOWN) {
+            val mapped = SecurityType.fromWifiInfoSecurityType(currentSecurityType)
+            if (mapped != SecurityType.UNKNOWN) return mapped
+        }
+        return matchedScan?.securityType ?: SecurityType.UNKNOWN
+    }
+
     /**
      * Parse security type from capabilities string (legacy API)
      */
-    @Suppress("DEPRECATION")
     private fun parseSecurityFromCapabilities(capabilities: String): SecurityType {
         return when {
             capabilities.contains("WPA3") && capabilities.contains("WPA2") -> SecurityType.WPA2_WPA3
@@ -365,46 +444,7 @@ class WifiRepository(private val context: Context) {
             else -> SecurityType.UNKNOWN
         }
     }
-    
-    /**
-     * Flow of signal measurements for the connected network
-     */
-    fun connectedSignalFlow(): Flow<SignalMeasurement?> = callbackFlow {
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(
-                network: Network,
-                networkCapabilities: NetworkCapabilities
-            ) {
-                if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-                    val wifiInfo = networkCapabilities.transportInfo as? WifiInfo
-                    if (wifiInfo != null) {
-                        trySend(
-                            SignalMeasurement(
-                                rssi = wifiInfo.rssi,
-                                bssid = wifiInfo.bssid ?: "",
-                                timestamp = System.currentTimeMillis()
-                            )
-                        )
-                    }
-                }
-            }
-            
-            override fun onLost(network: Network) {
-                trySend(null)
-            }
-        }
-        
-        val request = NetworkRequest.Builder()
-            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
-            .build()
-        
-        connectivityManager.registerNetworkCallback(request, callback)
-        
-        awaitClose {
-            connectivityManager.unregisterNetworkCallback(callback)
-        }
-    }
-    
+
     /**
      * Clean up resources
      */
@@ -412,33 +452,31 @@ class WifiRepository(private val context: Context) {
         stopScanResultsListener()
         stopConnectionMonitor()
     }
-    
+
     /**
      * Extension to convert Android ScanResult to our WifiNetwork model
      */
     @Suppress("DEPRECATION")
     private fun ScanResult.toWifiNetwork(): WifiNetwork {
         val channelWidth = ChannelWidth.fromAndroidChannelWidth(this.channelWidth)
-        
+
         val wifiStandard = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WifiStandard.fromAndroidStandard(this.wifiStandard, this.frequency)
         } else {
-            // Estimate based on frequency and channel width
             when {
                 this.frequency > 5925 -> WifiStandard.WIFI_6E
-                this.channelWidth >= 3 -> WifiStandard.WIFI_5 // 160MHz implies Wi-Fi 5+
+                this.channelWidth >= 3 -> WifiStandard.WIFI_5
                 this.frequency > 5000 -> WifiStandard.WIFI_5
                 else -> WifiStandard.WIFI_4
             }
         }
-        
+
         val securityType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             SecurityType.fromAndroidSecurityType(this.securityTypes)
         } else {
-            @Suppress("DEPRECATION")
             parseSecurityFromCapabilities(this.capabilities)
         }
-        
+
         return WifiNetwork(
             ssid = this.SSID ?: "",
             bssid = this.BSSID ?: "",
@@ -447,7 +485,7 @@ class WifiRepository(private val context: Context) {
             channelWidth = channelWidth,
             wifiStandard = wifiStandard,
             securityType = securityType,
-            timestamp = this.timestamp / 1000 // Convert microseconds to milliseconds
+            timestamp = this.timestamp / 1000
         )
     }
 }

@@ -30,6 +30,7 @@ Aplikace obsahuje 4 hlavní obrazovky:
 ### 4. Připojení (Connected Network Details)
 - Detailní informace o aktuálním Wi-Fi připojení
 - SSID, BSSID, RSSI, frekvence, kanál, šířka kanálu
+- Živý graf síly signálu v čase se statistikami a roaming značkami
 - TX/RX rychlost a maximální podporovaná rychlost
 - IPv4/IPv6 adresy, brána, DNS servery
 - Wi-Fi standard a typ zabezpečení

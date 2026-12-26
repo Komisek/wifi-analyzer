@@ -54,6 +54,10 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
     // Signal history for time-series
     private val _signalHistory = MutableStateFlow<Map<String, NetworkSignalHistory>>(emptyMap())
     val signalHistory: StateFlow<Map<String, NetworkSignalHistory>> = _signalHistory.asStateFlow()
+
+    // Continuous history of the currently connected network, including roaming
+    private val _connectedSignalHistory = MutableStateFlow<NetworkSignalHistory?>(null)
+    val connectedSignalHistory: StateFlow<NetworkSignalHistory?> = _connectedSignalHistory.asStateFlow()
     
     private val _selectedNetworksForGraph = MutableStateFlow<Set<String>>(emptySet()) // BSSIDs
     val selectedNetworksForGraph: StateFlow<Set<String>> = _selectedNetworksForGraph.asStateFlow()
@@ -75,6 +79,16 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             scanResults.collect { networks ->
                 updateChannelRecommendations(networks)
+                repository.refreshConnectedWifi()
+            }
+        }
+
+        viewModelScope.launch {
+            connectedWifi.collect { wifi ->
+                val bssid = wifi?.bssid
+                if (!bssid.isNullOrBlank() && !wifi.isBssidRedacted) {
+                    _selectedNetworksForGraph.update { it + bssid }
+                }
             }
         }
         
@@ -87,6 +101,28 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
     fun getRequiredPermissions() = repository.getRequiredPermissions()
     fun isWifiEnabled() = repository.isWifiEnabled()
     fun isLocationEnabled() = repository.isLocationEnabled()
+    
+    /**
+     * Called after runtime permissions are granted to refresh the connection monitor.
+     * This ensures SSID/BSSID are properly detected with FLAG_INCLUDE_LOCATION_INFO.
+     */
+    fun onPermissionsGranted() {
+        repository.refreshConnectionMonitor()
+        startScan()
+    }
+
+    /**
+     * Refresh connection identity when the app returns to the foreground,
+     * for example after the user granted permissions in system settings.
+     */
+    fun onAppResumed() {
+        if (hasRequiredPermissions()) {
+            repository.refreshConnectionMonitor()
+            repository.refreshConnectedWifi()
+        } else {
+            repository.refreshConnectedWifi()
+        }
+    }
     
     // Scanning
     fun startScan(): Boolean = repository.startScan()
@@ -203,13 +239,14 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
     
     fun clearSignalHistory() {
         _signalHistory.value = emptyMap()
+        _connectedSignalHistory.value = null
     }
     
     private fun startSignalRecording() {
         signalRecordingJob?.cancel()
         signalRecordingJob = viewModelScope.launch {
             while (true) {
-                delay(1000) // Record every second
+                delay(1000) // Record every second from live WifiInfo
                 
                 if (!_signalRecordingPaused.value) {
                     recordCurrentSignals()
@@ -222,13 +259,38 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
         val currentTime = System.currentTimeMillis()
         val networks = scanResults.value
         val selectedBssids = _selectedNetworksForGraph.value
+        val connectedInfo = repository.sampleLiveConnection()
         
-        // Also include connected network
-        val connectedBssid = connectedWifi.value?.bssid
-        val bssidsToRecord = if (connectedBssid != null) {
+        val connectedBssid = connectedInfo?.bssid
+        val bssidsToRecord = if (!connectedBssid.isNullOrBlank()) {
             selectedBssids + connectedBssid
         } else {
             selectedBssids
+        }
+
+        if (connectedInfo != null) {
+            val measurement = SignalMeasurement(
+                rssi = connectedInfo.rssi,
+                bssid = connectedInfo.bssid,
+                timestamp = currentTime
+            )
+            val previous = _connectedSignalHistory.value
+            val sameNetwork = previous == null ||
+                previous.ssid.equals(connectedInfo.ssid, ignoreCase = true) ||
+                previous.ssid.isBlank() ||
+                connectedInfo.isSsidRedacted
+            val measurements = if (sameNetwork) {
+                ((previous?.measurements ?: emptyList()) + measurement).takeLast(300)
+            } else {
+                listOf(measurement)
+            }
+            _connectedSignalHistory.value = NetworkSignalHistory(
+                ssid = connectedInfo.displaySsid,
+                bssid = connectedInfo.bssid,
+                measurements = measurements
+            )
+        } else {
+            _connectedSignalHistory.value = null
         }
         
         if (bssidsToRecord.isEmpty()) return
@@ -237,11 +299,11 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
             val newHistory = history.toMutableMap()
             
             bssidsToRecord.forEach { bssid ->
-                val network = networks.find { it.bssid == bssid }
-                val connectedInfo = if (bssid == connectedBssid) connectedWifi.value else null
+                val network = networks.find { it.bssid.equals(bssid, ignoreCase = true) }
+                val connectedMatch = connectedInfo?.takeIf { it.bssid.equals(bssid, ignoreCase = true) }
                 
-                val rssi = connectedInfo?.rssi ?: network?.rssi
-                val ssid = connectedInfo?.ssid ?: network?.ssid ?: ""
+                val rssi = connectedMatch?.rssi ?: network?.rssi
+                val ssid = connectedMatch?.displaySsid ?: network?.displaySsid ?: ""
                 
                 if (rssi != null) {
                     val measurement = SignalMeasurement(
@@ -252,8 +314,6 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
                     
                     val existingHistory = newHistory[bssid]
                     val measurements = (existingHistory?.measurements ?: emptyList()) + measurement
-                    
-                    // Keep last 5 minutes of data (300 measurements at 1/sec)
                     val trimmedMeasurements = measurements.takeLast(300)
                     
                     newHistory[bssid] = NetworkSignalHistory(

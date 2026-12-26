@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cz.wifianalyzer.domain.NetworkSignalHistory
-import cz.wifianalyzer.domain.SignalMeasurement
 import cz.wifianalyzer.ui.WifiAnalyzerViewModel
 import cz.wifianalyzer.ui.theme.NetworkGraphColors
 import cz.wifianalyzer.ui.theme.SignalColors
@@ -29,23 +28,27 @@ import cz.wifianalyzer.ui.theme.SignalColors
 @Composable
 fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
     val signalHistory by viewModel.signalHistory.collectAsState()
+    val connectedHistory by viewModel.connectedSignalHistory.collectAsState()
     val selectedNetworks by viewModel.selectedNetworksForGraph.collectAsState()
     val isPaused by viewModel.signalRecordingPaused.collectAsState()
     val connectedWifi by viewModel.connectedWifi.collectAsState()
     val scanResults by viewModel.scanResults.collectAsState()
     
     // Get histories for selected networks and connected network
-    val displayedHistories = remember(signalHistory, selectedNetworks, connectedWifi) {
+    val displayedHistories = remember(signalHistory, connectedHistory, selectedNetworks, connectedWifi) {
         val histories = mutableListOf<NetworkSignalHistory>()
         
-        // Add connected network first
-        connectedWifi?.let { wifi ->
-            signalHistory[wifi.bssid]?.let { histories.add(it) }
+        connectedHistory?.let { history ->
+            histories.add(
+                history.copy(
+                    ssid = connectedWifi?.displaySsid ?: history.ssid,
+                    bssid = connectedWifi?.bssid ?: history.bssid
+                )
+            )
         }
         
-        // Add selected networks
         selectedNetworks.forEach { bssid ->
-            if (bssid != connectedWifi?.bssid) {
+            if (!bssid.equals(connectedWifi?.bssid, ignoreCase = true)) {
                 signalHistory[bssid]?.let { histories.add(it) }
             }
         }
@@ -186,7 +189,8 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
             items(displayedHistories) { history ->
                 val colorIndex = displayedHistories.indexOf(history)
                 val color = NetworkGraphColors[colorIndex % NetworkGraphColors.size]
-                val isConnected = history.bssid == connectedWifi?.bssid
+                val isConnected = connectedWifi != null &&
+                    history.bssid.equals(connectedWifi?.bssid, ignoreCase = true)
                 
                 SignalStatsCard(
                     history = history,
@@ -205,7 +209,10 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                 )
             }
             
-            items(scanResults.filter { it.bssid !in selectedNetworks && it.bssid != connectedWifi?.bssid }.take(5)) { network ->
+            items(scanResults.filter {
+                it.bssid !in selectedNetworks &&
+                    !it.bssid.equals(connectedWifi?.bssid, ignoreCase = true)
+            }.take(5)) { network ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
@@ -414,8 +421,7 @@ private fun SignalStatsCard(
                     }
                 }
                 
-                // Check for BSSID changes (roaming)
-                val bssidChanges = detectBssidChanges(history.measurements)
+                val bssidChanges = history.roamingChanges
                 if (bssidChanges > 0) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Surface(
@@ -477,18 +483,3 @@ private fun StatItem(
     }
 }
 
-private fun detectBssidChanges(measurements: List<SignalMeasurement>): Int {
-    if (measurements.size < 2) return 0
-    
-    var changes = 0
-    var lastBssid = measurements.first().bssid
-    
-    measurements.drop(1).forEach { measurement ->
-        if (measurement.bssid != lastBssid && measurement.bssid.isNotBlank()) {
-            changes++
-            lastBssid = measurement.bssid
-        }
-    }
-    
-    return changes
-}

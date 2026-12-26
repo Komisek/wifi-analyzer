@@ -41,12 +41,14 @@ fun NetworksScreen(
     var showSortMenu by remember { mutableStateOf(false) }
     var showAutoScanDialog by remember { mutableStateOf(false) }
     
+    val connectedWifi by viewModel.connectedWifi.collectAsState()
+    
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
         val allGranted = permissions.values.all { it }
         if (allGranted) {
-            viewModel.startScan()
+            viewModel.onPermissionsGranted()
         }
     }
     
@@ -246,6 +248,10 @@ fun NetworksScreen(
                             WifiNetworkItem(
                                 network = network,
                                 isSelected = network.bssid in selectedNetworks,
+                                isConnected = connectedWifi?.let { connected ->
+                                    !connected.isBssidRedacted &&
+                                        connected.bssid.equals(network.bssid, ignoreCase = true)
+                                } == true,
                                 onSelect = onNetworkSelect?.let { { it(network.bssid) } }
                                     ?: { viewModel.toggleNetworkSelection(network.bssid) }
                             )
