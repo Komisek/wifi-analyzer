@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -48,6 +49,9 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
     private var autoScanJob: Job? = null
     
     // Channel recommendations
+    private val _channelAdvice = MutableStateFlow<Map<WifiBand, ChannelAdvice>>(emptyMap())
+    val channelAdvice: StateFlow<Map<WifiBand, ChannelAdvice>> = _channelAdvice.asStateFlow()
+
     private val _channelRecommendations = MutableStateFlow<Map<WifiBand, List<ChannelRecommendation>>>(emptyMap())
     val channelRecommendations: StateFlow<Map<WifiBand, List<ChannelRecommendation>>> = _channelRecommendations.asStateFlow()
     
@@ -75,10 +79,17 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
         repository.startScanResultsListener()
         repository.startConnectionMonitor()
         
-        // Update channel recommendations when scan results change
+        // Update channel recommendations when scan results or connection change
         viewModelScope.launch {
-            scanResults.collect { networks ->
-                updateChannelRecommendations(networks)
+            combine(scanResults, connectedWifi) { networks, connected ->
+                networks to connected
+            }.collect { (networks, connected) ->
+                updateChannelRecommendations(networks, connected)
+            }
+        }
+
+        viewModelScope.launch {
+            scanResults.collect {
                 repository.refreshConnectedWifi()
             }
         }
@@ -204,13 +215,24 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
     }
     
     // Channel recommendations
-    private fun updateChannelRecommendations(networks: List<WifiNetwork>) {
+    private fun updateChannelRecommendations(
+        networks: List<WifiNetwork>,
+        connectedWifi: ConnectedWifiInfo?
+    ) {
+        val advice = mutableMapOf<WifiBand, ChannelAdvice>()
         val recommendations = mutableMapOf<WifiBand, List<ChannelRecommendation>>()
-        
+
         WifiBand.entries.forEach { band ->
-            recommendations[band] = ChannelRecommendationEngine.getRecommendations(networks, band)
+            val bandAdvice = ChannelRecommendationEngine.getChannelAdvice(
+                networks = networks,
+                band = band,
+                connectedWifi = connectedWifi
+            )
+            advice[band] = bandAdvice
+            recommendations[band] = bandAdvice.recommendations
         }
-        
+
+        _channelAdvice.value = advice
         _channelRecommendations.value = recommendations
     }
     

@@ -17,7 +17,8 @@ Aplikace obsahuje 4 hlavní obrazovky:
 ### 2. Kanály (Channel Analyzer)
 - Grafické zobrazení obsazenosti kanálů (Jetpack Compose Canvas)
 - Překrývající se křivky podle šířky kanálu a síly signálu
-- Doporučené kanály s hodnocením 0-100
+- Barevná legenda sítí seřazená podle síly signálu, včetně označení připojené sítě
+- Doporučené kanály s hodnocením 0-100, vyhodnocené vůči připojené síti a jejímu aktuálnímu kanálu
 - Podpora nepřekrývajících se kanálů 1/6/11 (2,4 GHz)
 - Označení DFS kanálů (5 GHz) a PSC kanálů (6 GHz)
 

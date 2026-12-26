@@ -233,7 +233,25 @@ data class ChannelRecommendation(
     val score: Int,
     val explanation: String,
     val isDfs: Boolean = false,
-    val isPsc: Boolean = false
+    val isPsc: Boolean = false,
+    val isCurrent: Boolean = false,
+    val interferingNetworkCount: Int = 0
+)
+
+/**
+ * Channel analysis for a band, optionally relative to the connected network.
+ */
+data class ChannelAdvice(
+    val band: WifiBand,
+    val recommendations: List<ChannelRecommendation>,
+    val displayedRecommendations: List<ChannelRecommendation>,
+    val currentChannel: Int? = null,
+    val currentScore: Int? = null,
+    val bestChannel: Int? = null,
+    val bestScore: Int? = null,
+    val verdict: String? = null,
+    val connectionNote: String? = null,
+    val evaluatesForeignInterference: Boolean = false
 )
 
 /**
