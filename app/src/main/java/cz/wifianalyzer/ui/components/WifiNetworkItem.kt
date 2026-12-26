@@ -1,6 +1,7 @@
 package cz.wifianalyzer.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,6 +22,7 @@ import cz.wifianalyzer.ui.theme.SignalColors
 fun WifiNetworkItem(
     network: WifiNetwork,
     isSelected: Boolean = false,
+    isConnected: Boolean = false,
     onSelect: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -30,13 +32,22 @@ fun WifiNetworkItem(
         modifier = modifier
             .fillMaxWidth()
             .then(
+                if (isConnected) {
+                    Modifier.border(
+                        width = 1.5.dp,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                } else Modifier
+            )
+            .then(
                 if (onSelect != null) Modifier.clickable { onSelect() } else Modifier
             ),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-            } else {
-                MaterialTheme.colorScheme.surface
+            containerColor = when {
+                isConnected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.15f)
+                isSelected -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+                else -> MaterialTheme.colorScheme.surface
             }
         )
     ) {
@@ -44,7 +55,7 @@ fun WifiNetworkItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.Top
         ) {
             // Signal indicator
             Box(
@@ -82,41 +93,51 @@ fun WifiNetworkItem(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    
+                    // Connected badge
+                    if (isConnected) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = RoundedCornerShape(4.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                        ) {
+                            Text(
+                                text = "Připojeno",
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
                 }
-                
-                Spacer(modifier = Modifier.height(2.dp))
                 
                 Text(
                     text = network.bssid,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 1.dp)
                 )
                 
-                Spacer(modifier = Modifier.height(4.dp))
-                
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 4.dp)
                 ) {
-                    // Band & Channel
                     InfoChip(
                         text = "${network.band.label} • CH ${network.channel}",
                         icon = Icons.Default.Router
                     )
-                    
-                    // Channel width
                     InfoChip(text = network.channelWidth.label)
-                    
-                    // Wi-Fi standard
                     InfoChip(text = network.wifiStandard.label)
                 }
                 
                 if (network.vendor.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = network.vendor,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.tertiary
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
@@ -136,13 +157,11 @@ fun WifiNetworkItem(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
-                Spacer(modifier = Modifier.height(4.dp))
-                
                 Text(
                     text = "${network.frequencyMhz} MHz",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp)
                 )
             }
             

@@ -2,8 +2,10 @@ package cz.wifianalyzer
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -12,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -35,6 +38,11 @@ class MainActivity : ComponentActivity() {
                 WifiAnalyzerApp()
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ViewModelProvider(this)[WifiAnalyzerViewModel::class.java].onAppResumed()
     }
 }
 
@@ -61,6 +69,22 @@ val bottomNavItems = listOf(
 fun WifiAnalyzerApp() {
     val navController = rememberNavController()
     val viewModel: WifiAnalyzerViewModel = viewModel()
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        if (permissions.values.all { it }) {
+            viewModel.onPermissionsGranted()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!viewModel.hasRequiredPermissions()) {
+            permissionLauncher.launch(viewModel.getRequiredPermissions().toTypedArray())
+        } else {
+            viewModel.onPermissionsGranted()
+        }
+    }
     
     Scaffold(
         modifier = Modifier.fillMaxSize(),

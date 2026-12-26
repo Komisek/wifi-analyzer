@@ -106,6 +106,30 @@ enum class SecurityType(val label: String) {
                 else -> UNKNOWN
             }
         }
+        
+        /**
+         * Convert from WifiInfo.currentSecurityType (API 31+)
+         * @param securityType WifiInfo.SECURITY_TYPE_* constant
+         */
+        fun fromWifiInfoSecurityType(securityType: Int): SecurityType {
+            return when (securityType) {
+                0 -> OPEN        // SECURITY_TYPE_OPEN
+                1 -> WEP         // SECURITY_TYPE_WEP
+                2 -> WPA2        // SECURITY_TYPE_PSK (WPA/WPA2-Personal)
+                3 -> EAP         // SECURITY_TYPE_EAP (WPA/WPA2-Enterprise)
+                4 -> WPA3        // SECURITY_TYPE_SAE (WPA3-Personal)
+                5 -> EAP_WPA3    // SECURITY_TYPE_EAP_WPA3_ENTERPRISE_192_BIT
+                6 -> OWE         // SECURITY_TYPE_OWE
+                7 -> WPA2        // SECURITY_TYPE_WAPI_PSK
+                8 -> EAP         // SECURITY_TYPE_WAPI_CERT
+                9 -> EAP_WPA3    // SECURITY_TYPE_EAP_WPA3_ENTERPRISE
+                10 -> OWE        // SECURITY_TYPE_OSEN
+                11 -> OPEN       // SECURITY_TYPE_PASSPOINT_R1_R2
+                12 -> OPEN       // SECURITY_TYPE_PASSPOINT_R3
+                13 -> WPA2       // SECURITY_TYPE_DPP
+                else -> UNKNOWN
+            }
+        }
     }
 }
 
@@ -174,8 +198,23 @@ data class ConnectedWifiInfo(
 ) {
     val band: WifiBand = WifiBand.fromFrequency(frequencyMhz)
     val channel: Int = FrequencyChannelMapper.frequencyToChannel(frequencyMhz)
-    val displaySsid: String = ssid.ifBlank { "Skrytá síť" }
-    val vendor: String = OuiLookup.getVendor(bssid)
+
+    val isSsidRedacted: Boolean = ConnectedNetworkIdentity.isRedactedSsid(ssid)
+    val isBssidRedacted: Boolean = ConnectedNetworkIdentity.isRedactedBssid(bssid)
+
+    val displaySsid: String = when {
+        isSsidRedacted && ssid.isBlank() -> "Skrytá síť"
+        isSsidRedacted -> ConnectedNetworkIdentity.REDACTED_SSID
+        else -> ConnectedNetworkIdentity.normalizeSsid(ssid)
+    }
+
+    val displayBssid: String = if (isBssidRedacted) {
+        ConnectedNetworkIdentity.REDACTED_BSSID
+    } else {
+        ConnectedNetworkIdentity.normalizeBssid(bssid)
+    }
+
+    val vendor: String = if (isBssidRedacted) "" else OuiLookup.getVendor(bssid)
     
     val signalQuality: SignalQuality = when {
         rssi >= -50 -> SignalQuality.EXCELLENT
@@ -218,4 +257,5 @@ data class NetworkSignalHistory(
     val minRssi: Int? = measurements.minOfOrNull { it.rssi }
     val maxRssi: Int? = measurements.maxOfOrNull { it.rssi }
     val avgRssi: Double? = measurements.takeIf { it.isNotEmpty() }?.map { it.rssi }?.average()
+    val roamingChanges: Int = ConnectedNetworkIdentity.roamingChangeCount(measurements)
 }
