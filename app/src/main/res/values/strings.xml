@@ -45,12 +45,15 @@
     
     <!-- Channels screen -->
     <string name="channel_occupancy">Obsazenost kanálů</string>
+    <string name="channel_legend">Legenda</string>
     <string name="recommended_channels">Doporučené kanály</string>
     <string name="no_networks_on_band">Žádné sítě na %s</string>
     <string name="channel">CH %d</string>
     <string name="dfs_channel">DFS kanál (radar)</string>
     <string name="psc_channel">PSC kanál (preferovaný)</string>
     <string name="non_overlapping">nepřekrývající se kanál</string>
+    <string name="current_channel_badge">Aktuální</string>
+    <string name="connected_badge">Připojeno</string>
     
     <!-- Channel scores -->
     <string name="score_excellent">Výborný kanál</string>

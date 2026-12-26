@@ -1,48 +1,75 @@
 package cz.wifianalyzer.ui.channels
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cz.wifianalyzer.domain.*
 import cz.wifianalyzer.ui.WifiAnalyzerViewModel
 import cz.wifianalyzer.ui.theme.NetworkGraphColors
 import cz.wifianalyzer.ui.theme.SignalColors
-import kotlin.math.abs
+
+private const val GRAPH_MIN_RSSI = -100f
+private const val GRAPH_MAX_RSSI = -10f
+private const val GRAPH_RSSI_RANGE = GRAPH_MAX_RSSI - GRAPH_MIN_RSSI
 
 @Composable
 fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
     val scanResults by viewModel.scanResults.collectAsState()
-    val recommendations by viewModel.channelRecommendations.collectAsState()
-    
+    val channelAdvice by viewModel.channelAdvice.collectAsState()
+    val connectedWifi by viewModel.connectedWifi.collectAsState()
+
     var selectedBand by remember { mutableStateOf(WifiBand.BAND_2_4_GHZ) }
-    
+    var highlightedBssid by remember { mutableStateOf<String?>(null) }
+
     val bandNetworks = remember(scanResults, selectedBand) {
-        scanResults.filter { it.band == selectedBand }
+        scanResults
+            .filter { it.band == selectedBand }
+            .sortedByDescending { it.rssi }
     }
-    
-    val bandRecommendations = recommendations[selectedBand] ?: emptyList()
-    
+
+    val plottedNetworks = remember(bandNetworks) {
+        bandNetworks.mapIndexed { index, network ->
+            PlottedNetwork(
+                network = network,
+                color = NetworkGraphColors[index % NetworkGraphColors.size]
+            )
+        }
+    }
+
+    val advice = channelAdvice[selectedBand]
+    val displayedRecommendations = advice?.displayedRecommendations.orEmpty()
+
+    LaunchedEffect(selectedBand) {
+        highlightedBssid = null
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        // Band selector
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -57,13 +84,12 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                 )
             }
         }
-        
+
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Channel graph
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -72,9 +98,9 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
-                        
+
                         Spacer(modifier = Modifier.height(8.dp))
-                        
+
                         if (bandNetworks.isEmpty()) {
                             Box(
                                 modifier = Modifier
@@ -89,18 +115,36 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                             }
                         } else {
                             ChannelGraph(
-                                networks = bandNetworks,
+                                plottedNetworks = plottedNetworks,
                                 band = selectedBand,
+                                connectedWifi = connectedWifi,
+                                scanResults = scanResults,
+                                highlightedBssid = highlightedBssid,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(220.dp)
+                                    .height(248.dp)
+                            )
+
+                            Spacer(modifier = Modifier.height(12.dp))
+
+                            ChannelLegend(
+                                plottedNetworks = plottedNetworks,
+                                connectedWifi = connectedWifi,
+                                scanResults = scanResults,
+                                highlightedBssid = highlightedBssid,
+                                onNetworkClick = { bssid ->
+                                    highlightedBssid = if (highlightedBssid.equals(bssid, ignoreCase = true)) {
+                                        null
+                                    } else {
+                                        bssid
+                                    }
+                                }
                             )
                         }
                     }
                 }
             }
-            
-            // Channel optimizer
+
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -119,9 +163,28 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
-                        
-                        Spacer(modifier = Modifier.height(4.dp))
-                        
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        advice?.verdict?.let { verdict ->
+                            Text(
+                                text = verdict,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
+                        advice?.connectionNote?.let { note ->
+                            Text(
+                                text = note,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
                         Text(
                             text = when (selectedBand) {
                                 WifiBand.BAND_2_4_GHZ -> "Na 2,4 GHz preferujte nepřekrývající se kanály 1, 6 nebo 11."
@@ -134,10 +197,113 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                     }
                 }
             }
-            
-            // Top recommendations
-            items(bandRecommendations.take(5)) { recommendation ->
+
+            items(displayedRecommendations, key = { it.channel }) { recommendation ->
                 ChannelRecommendationItem(recommendation = recommendation)
+            }
+        }
+    }
+}
+
+private data class PlottedNetwork(
+    val network: WifiNetwork,
+    val color: Color
+)
+
+@Composable
+private fun ChannelLegend(
+    plottedNetworks: List<PlottedNetwork>,
+    connectedWifi: ConnectedWifiInfo?,
+    scanResults: List<WifiNetwork>,
+    highlightedBssid: String?,
+    onNetworkClick: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "Legenda",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+
+        plottedNetworks.forEach { plotted ->
+            val network = plotted.network
+            val isConnected = ChannelRecommendationEngine.isConnectedScan(
+                network = network,
+                connectedWifi = connectedWifi,
+                scans = scanResults
+            )
+            val isHighlighted = highlightedBssid != null &&
+                network.bssid.equals(highlightedBssid, ignoreCase = true)
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .then(
+                        if (isHighlighted) {
+                            Modifier
+                                .border(1.dp, plotted.color, RoundedCornerShape(10.dp))
+                                .background(plotted.color.copy(alpha = 0.12f))
+                        } else if (isConnected) {
+                            Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.08f))
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .clickable { onNetworkClick(network.bssid) }
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .background(plotted.color, CircleShape)
+                )
+
+                Spacer(modifier = Modifier.width(10.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = network.displaySsid,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+
+                        if (isConnected) {
+                            Surface(
+                                shape = MaterialTheme.shapes.small,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                            ) {
+                                Text(
+                                    text = "Připojeno",
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+
+                    Text(
+                        text = "CH ${network.channel} · ${network.channelWidth.label}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Text(
+                    text = "${network.rssi} dBm",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = SignalColors.forRssi(network.rssi)
+                )
             }
         }
     }
@@ -145,34 +311,45 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
 
 @Composable
 private fun ChannelGraph(
-    networks: List<WifiNetwork>,
+    plottedNetworks: List<PlottedNetwork>,
     band: WifiBand,
+    connectedWifi: ConnectedWifiInfo?,
+    scanResults: List<WifiNetwork>,
+    highlightedBssid: String?,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
-    val textPaint = remember {
+    val axisTextSizePx = with(density) { 10.dp.toPx() }
+    val labelTextSizePx = with(density) { 9.dp.toPx() }
+    val leftPaddingPx = with(density) { 42.dp.toPx() }
+    val rightPaddingPx = with(density) { 12.dp.toPx() }
+    val topPaddingPx = with(density) { 22.dp.toPx() }
+    val bottomPaddingPx = with(density) { 28.dp.toPx() }
+    val labelGapPx = with(density) { 6.dp.toPx() }
+
+    val axisPaint = remember(axisTextSizePx) {
         android.graphics.Paint().apply {
-            textSize = with(density) { 10.dp.toPx() }
+            textSize = axisTextSizePx
             color = android.graphics.Color.GRAY
-            textAlign = android.graphics.Paint.Align.CENTER
+            isAntiAlias = true
         }
     }
-    val labelPaint = remember {
+    val labelPaint = remember(labelTextSizePx) {
         android.graphics.Paint().apply {
-            textSize = with(density) { 9.dp.toPx() }
-            color = android.graphics.Color.WHITE
+            textSize = labelTextSizePx
             textAlign = android.graphics.Paint.Align.CENTER
+            isAntiAlias = true
         }
     }
-    
+
     val scrollState = rememberScrollState()
-    
+
     val graphWidth = when (band) {
-        WifiBand.BAND_2_4_GHZ -> 400.dp
-        WifiBand.BAND_5_GHZ -> 800.dp
-        WifiBand.BAND_6_GHZ -> 600.dp
+        WifiBand.BAND_2_4_GHZ -> 440.dp
+        WifiBand.BAND_5_GHZ -> 840.dp
+        WifiBand.BAND_6_GHZ -> 640.dp
     }
-    
+
     Box(
         modifier = modifier
             .horizontalScroll(scrollState)
@@ -184,44 +361,72 @@ private fun ChannelGraph(
         ) {
             val width = size.width
             val height = size.height
-            val padding = 40f
-            val graphHeight = height - padding * 2
-            val graphWidth = width - padding * 2
-            
-            // Get channel range for band
+            val graphLeft = leftPaddingPx
+            val graphTop = topPaddingPx
+            val graphRight = width - rightPaddingPx
+            val graphBottom = height - bottomPaddingPx
+            val graphWidthPx = graphRight - graphLeft
+            val graphHeightPx = graphBottom - graphTop
+
             val (minChannel, maxChannel) = when (band) {
                 WifiBand.BAND_2_4_GHZ -> 1 to 14
                 WifiBand.BAND_5_GHZ -> 32 to 177
                 WifiBand.BAND_6_GHZ -> 1 to 233
             }
-            
-            val channelRange = maxChannel - minChannel
-            
-            // Draw grid
+
+            val channelRange = (maxChannel - minChannel).coerceAtLeast(1)
+
             drawGridAndLabels(
                 band = band,
                 minChannel = minChannel,
                 maxChannel = maxChannel,
-                padding = padding,
-                graphWidth = graphWidth,
-                graphHeight = graphHeight,
-                textPaint = textPaint
+                graphLeft = graphLeft,
+                graphTop = graphTop,
+                graphWidth = graphWidthPx,
+                graphHeight = graphHeightPx,
+                axisPaint = axisPaint
             )
-            
-            // Draw networks as overlapping curves
-            networks.forEachIndexed { index, network ->
-                val color = NetworkGraphColors[index % NetworkGraphColors.size]
-                drawNetworkCurve(
-                    network = network,
-                    color = color,
-                    minChannel = minChannel,
-                    channelRange = channelRange,
-                    padding = padding,
-                    graphWidth = graphWidth,
-                    graphHeight = graphHeight,
-                    labelPaint = labelPaint
-                )
+
+            clipRect(
+                left = graphLeft,
+                top = 0f,
+                right = graphRight,
+                bottom = graphBottom
+            ) {
+                plottedNetworks.forEach { plotted ->
+                    val isHighlighted = highlightedBssid == null ||
+                        plotted.network.bssid.equals(highlightedBssid, ignoreCase = true)
+                    drawNetworkCurve(
+                        network = plotted.network,
+                        color = plotted.color,
+                        minChannel = minChannel,
+                        channelRange = channelRange,
+                        graphLeft = graphLeft,
+                        graphTop = graphTop,
+                        graphWidth = graphWidthPx,
+                        graphHeight = graphHeightPx,
+                        graphBottom = graphBottom,
+                        emphasized = isHighlighted
+                    )
+                }
             }
+
+            drawNetworkLabels(
+                plottedNetworks = plottedNetworks,
+                connectedWifi = connectedWifi,
+                scanResults = scanResults,
+                highlightedBssid = highlightedBssid,
+                minChannel = minChannel,
+                channelRange = channelRange,
+                graphLeft = graphLeft,
+                graphTop = graphTop,
+                graphWidth = graphWidthPx,
+                graphHeight = graphHeightPx,
+                graphRight = graphRight,
+                canvasWidth = width,
+                labelPaint = labelPaint,
+                labelGapPx = labelGapPx
+            )
         }
     }
 }
@@ -230,57 +435,67 @@ private fun DrawScope.drawGridAndLabels(
     band: WifiBand,
     minChannel: Int,
     maxChannel: Int,
-    padding: Float,
+    graphLeft: Float,
+    graphTop: Float,
     graphWidth: Float,
     graphHeight: Float,
-    textPaint: android.graphics.Paint
+    axisPaint: android.graphics.Paint
 ) {
-    val channelRange = maxChannel - minChannel
-    
-    // Draw RSSI scale on left (-100 to -20 dBm)
+    val channelRange = (maxChannel - minChannel).coerceAtLeast(1)
+    val graphBottom = graphTop + graphHeight
+
+    axisPaint.textAlign = android.graphics.Paint.Align.RIGHT
     for (rssi in -100..-20 step 20) {
-        val y = padding + graphHeight * (1 - (rssi + 100f) / 80f)
-        
+        val y = rssiToY(rssi.toFloat(), graphTop, graphHeight)
+
         drawLine(
             color = Color.Gray.copy(alpha = 0.2f),
-            start = Offset(padding, y),
-            end = Offset(padding + graphWidth, y),
+            start = Offset(graphLeft, y),
+            end = Offset(graphLeft + graphWidth, y),
             strokeWidth = 1f
         )
-        
+
         drawContext.canvas.nativeCanvas.drawText(
-            "${rssi}",
-            padding - 25f,
-            y + 4f,
-            textPaint
+            "$rssi",
+            graphLeft - 8f,
+            y + axisPaint.textSize / 3f,
+            axisPaint
         )
     }
-    
-    // Draw channel labels
+
+    val topY = rssiToY(GRAPH_MAX_RSSI, graphTop, graphHeight)
+    drawLine(
+        color = Color.Gray.copy(alpha = 0.12f),
+        start = Offset(graphLeft, topY),
+        end = Offset(graphLeft + graphWidth, topY),
+        strokeWidth = 1f
+    )
+
     val channelStep = when (band) {
         WifiBand.BAND_2_4_GHZ -> 1
         WifiBand.BAND_5_GHZ -> 4
         WifiBand.BAND_6_GHZ -> 20
     }
-    
+
     val validChannels = FrequencyChannelMapper.getValidChannels(band)
-    
+    axisPaint.textAlign = android.graphics.Paint.Align.CENTER
+
     validChannels.filter { (it - minChannel) % channelStep == 0 || it == minChannel || it == maxChannel }
         .forEach { channel ->
-            val x = padding + graphWidth * (channel - minChannel).toFloat() / channelRange
-            
+            val x = graphLeft + graphWidth * (channel - minChannel).toFloat() / channelRange
+
             drawLine(
                 color = Color.Gray.copy(alpha = 0.1f),
-                start = Offset(x, padding),
-                end = Offset(x, padding + graphHeight),
+                start = Offset(x, graphTop),
+                end = Offset(x, graphBottom),
                 strokeWidth = 1f
             )
-            
+
             drawContext.canvas.nativeCanvas.drawText(
                 "$channel",
                 x,
-                padding + graphHeight + 20f,
-                textPaint
+                graphBottom + axisPaint.textSize + 6f,
+                axisPaint
             )
         }
 }
@@ -290,76 +505,168 @@ private fun DrawScope.drawNetworkCurve(
     color: Color,
     minChannel: Int,
     channelRange: Int,
-    padding: Float,
+    graphLeft: Float,
+    graphTop: Float,
     graphWidth: Float,
     graphHeight: Float,
-    labelPaint: android.graphics.Paint
+    graphBottom: Float,
+    emphasized: Boolean
 ) {
-    val centerX = padding + graphWidth * (network.channel - minChannel).toFloat() / channelRange
-    val centerY = padding + graphHeight * (1 - (network.rssi + 100f) / 80f)
-    
-    // Calculate width based on channel width
+    val centerX = graphLeft + graphWidth * (network.channel - minChannel).toFloat() / channelRange
+    val peakY = rssiToY(network.rssi.toFloat(), graphTop, graphHeight)
+
     val channelSpan = network.channelSpan
     val spanWidth = (channelSpan.last - channelSpan.first + 1).toFloat()
     val curveWidth = graphWidth * spanWidth / channelRange
-    
-    // Draw bell curve
+
     val path = Path()
     val steps = 50
-    
+    val amplitude = (graphBottom - peakY).coerceAtLeast(0f)
+
     for (i in 0..steps) {
         val t = i.toFloat() / steps
         val x = centerX - curveWidth / 2 + curveWidth * t
-        
-        // Gaussian-like curve
         val normalizedX = (t - 0.5f) * 4
         val curveY = kotlin.math.exp(-normalizedX * normalizedX / 2.0).toFloat()
-        val y = padding + graphHeight - curveY * (padding + graphHeight - centerY)
-        
+        val y = (graphBottom - curveY * amplitude).coerceIn(graphTop, graphBottom)
+
         if (i == 0) {
-            path.moveTo(x, padding + graphHeight)
+            path.moveTo(x, graphBottom)
             path.lineTo(x, y)
         } else {
             path.lineTo(x, y)
         }
     }
-    
-    path.lineTo(centerX + curveWidth / 2, padding + graphHeight)
+
+    path.lineTo(centerX + curveWidth / 2, graphBottom)
     path.close()
-    
-    // Fill with transparency
+
+    val fillAlpha = if (emphasized) 0.30f else 0.08f
+    val strokeAlpha = if (emphasized) 1f else 0.25f
+
     drawPath(
         path = path,
-        color = color.copy(alpha = 0.3f)
+        color = color.copy(alpha = fillAlpha)
     )
-    
-    // Draw outline
+
     drawPath(
         path = path,
-        color = color,
-        style = Stroke(width = 2f)
+        color = color.copy(alpha = strokeAlpha),
+        style = Stroke(width = if (emphasized) 2.5f else 1.5f)
     )
-    
-    // Draw SSID label
-    labelPaint.color = android.graphics.Color.argb(
-        255,
-        (color.red * 255).toInt(),
-        (color.green * 255).toInt(),
-        (color.blue * 255).toInt()
+}
+
+private data class LabelPlacement(
+    val text: String,
+    val x: Float,
+    val y: Float,
+    val color: Color,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float
+)
+
+private fun DrawScope.drawNetworkLabels(
+    plottedNetworks: List<PlottedNetwork>,
+    connectedWifi: ConnectedWifiInfo?,
+    scanResults: List<WifiNetwork>,
+    highlightedBssid: String?,
+    minChannel: Int,
+    channelRange: Int,
+    graphLeft: Float,
+    graphTop: Float,
+    graphWidth: Float,
+    graphHeight: Float,
+    graphRight: Float,
+    canvasWidth: Float,
+    labelPaint: android.graphics.Paint,
+    labelGapPx: Float
+) {
+    val graphBottom = graphTop + graphHeight
+    val ordered = plottedNetworks.sortedWith(
+        compareByDescending<PlottedNetwork> {
+            highlightedBssid != null && it.network.bssid.equals(highlightedBssid, ignoreCase = true)
+        }.thenByDescending {
+            ChannelRecommendationEngine.isConnectedScan(it.network, connectedWifi, scanResults)
+        }.thenByDescending { it.network.rssi }
     )
-    
-    val displaySsid = if (network.displaySsid.length > 10) {
-        network.displaySsid.take(10) + "…"
-    } else {
-        network.displaySsid
+
+    val placed = mutableListOf<LabelPlacement>()
+
+    ordered.forEach { plotted ->
+        val network = plotted.network
+        val isDimmed = highlightedBssid != null &&
+            !network.bssid.equals(highlightedBssid, ignoreCase = true)
+        if (isDimmed) return@forEach
+
+        val displaySsid = if (network.displaySsid.length > 12) {
+            network.displaySsid.take(12) + "…"
+        } else {
+            network.displaySsid
+        }
+
+        val textWidth = labelPaint.measureText(displaySsid)
+        val textHeight = labelPaint.textSize
+        val centerX = graphLeft + graphWidth * (network.channel - minChannel).toFloat() / channelRange
+        val peakY = rssiToY(network.rssi.toFloat(), graphTop, graphHeight)
+
+        val candidateYs = listOf(
+            peakY - labelGapPx,
+            peakY + textHeight + labelGapPx,
+            peakY - textHeight - labelGapPx
+        )
+
+        val placement = candidateYs.firstNotNullOfOrNull { rawY ->
+            val baseline = rawY.coerceIn(textHeight + 2f, graphBottom - 4f)
+            val halfWidth = textWidth / 2f
+            val x = centerX.coerceIn(halfWidth + 4f, canvasWidth - halfWidth - 4f)
+            val left = x - halfWidth
+            val right = x + halfWidth
+            val top = baseline - textHeight
+            val bottom = baseline + 2f
+
+            if (left < 2f || right > canvasWidth - 2f) return@firstNotNullOfOrNull null
+            if (top < 2f) return@firstNotNullOfOrNull null
+
+            val overlaps = placed.any { existing ->
+                left < existing.right + 4f &&
+                    right > existing.left - 4f &&
+                    top < existing.bottom + 2f &&
+                    bottom > existing.top - 2f
+            }
+            if (overlaps) {
+                null
+            } else {
+                LabelPlacement(displaySsid, x, baseline, plotted.color, left, top, right, bottom)
+            }
+        }
+
+        if (placement != null) {
+            placed.add(placement)
+        }
     }
-    
-    drawContext.canvas.nativeCanvas.drawText(
-        displaySsid,
-        centerX,
-        centerY - 10f,
-        labelPaint
-    )
+
+    placed.forEach { label ->
+        labelPaint.color = android.graphics.Color.argb(
+            255,
+            (label.color.red * 255).toInt(),
+            (label.color.green * 255).toInt(),
+            (label.color.blue * 255).toInt()
+        )
+        drawContext.canvas.nativeCanvas.drawText(
+            label.text,
+            label.x,
+            label.y,
+            labelPaint
+        )
+    }
+}
+
+private fun rssiToY(rssi: Float, graphTop: Float, graphHeight: Float): Float {
+    val clamped = rssi.coerceIn(GRAPH_MIN_RSSI, GRAPH_MAX_RSSI)
+    val normalized = (clamped - GRAPH_MIN_RSSI) / GRAPH_RSSI_RANGE
+    return graphTop + graphHeight * (1f - normalized)
 }
 
 @Composable
@@ -371,11 +678,15 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
         recommendation.score >= 20 -> SignalColors.weak
         else -> SignalColors.veryWeak
     }
-    
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = if (recommendation.isCurrent) {
+                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+            } else {
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            }
         )
     ) {
         Row(
@@ -384,7 +695,6 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                 .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Channel number
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = scoreColor.copy(alpha = 0.2f)
@@ -397,16 +707,14 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                     color = scoreColor
                 )
             }
-            
+
             Spacer(modifier = Modifier.width(12.dp))
-            
-            // Score and explanation
+
             Column(modifier = Modifier.weight(1f)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Score bar
                     LinearProgressIndicator(
                         progress = { recommendation.score / 100f },
                         modifier = Modifier
@@ -415,14 +723,27 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                         color = scoreColor,
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
-                    
+
                     Text(
                         text = "${recommendation.score}/100",
                         style = MaterialTheme.typography.labelMedium,
                         color = scoreColor
                     )
-                    
-                    // Special badges
+
+                    if (recommendation.isCurrent) {
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                        ) {
+                            Text(
+                                text = "Aktuální",
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+
                     if (recommendation.isDfs) {
                         Surface(
                             shape = MaterialTheme.shapes.small,
@@ -436,7 +757,7 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                             )
                         }
                     }
-                    
+
                     if (recommendation.isPsc) {
                         Surface(
                             shape = MaterialTheme.shapes.small,
@@ -451,9 +772,9 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                         }
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(4.dp))
-                
+
                 Text(
                     text = recommendation.explanation,
                     style = MaterialTheme.typography.bodySmall,
