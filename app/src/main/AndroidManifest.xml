@@ -17,6 +17,14 @@
     <!-- Wi-Fi hardware feature -->
     <uses-feature android:name="android.hardware.wifi" android:required="true" />
 
+    <!-- Opening the project page from About uses the system browser; the app itself has no INTERNET permission. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

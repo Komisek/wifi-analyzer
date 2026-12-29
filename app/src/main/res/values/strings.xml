@@ -135,4 +135,13 @@
     <string name="dbm">dBm</string>
     <string name="mhz">MHz</string>
     <string name="mbps">Mbps</string>
+
+    <!-- About -->
+    <string name="about_title">O aplikaci</string>
+    <string name="about_version">Verze %1$s</string>
+    <string name="about_license">Licence: MIT © 2026 Pavel Rypien</string>
+    <string name="about_privacy">Aplikace nepotřebuje přístup k internetu. Žádná data neopouštějí zařízení.</string>
+    <string name="about_github">github.com/Komisek/wifi-analyzer</string>
+    <string name="about_close">Zavřít</string>
+    <string name="about_open">O aplikaci</string>
 </resources>

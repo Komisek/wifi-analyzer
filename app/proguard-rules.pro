@@ -1,6 +1,25 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.kts.
+# Wi-Fi Analyzer — R8 / ProGuard rules for release builds.
+# Compose, AndroidX and Kotlin ship consumer rules; these cover app-specific needs.
 
-# Keep WiFi Analyzer domain classes
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+-keepattributes *Annotation*, InnerClasses, Signature, EnclosingMethod
+-keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
+
+# Keep BuildConfig so the About dialog can read versionName.
+-keep class cz.wifianalyzer.BuildConfig { *; }
+
+# Domain models are plain Kotlin data; keep names useful if a crash is reported.
 -keep class cz.wifianalyzer.domain.** { *; }
+
+# Kotlin coroutines
+-dontwarn kotlinx.coroutines.**
+-keepclassmembers class kotlinx.coroutines.** {
+    volatile <fields>;
+}
+
+# Enums used from Compose UI
+-keepclassmembers enum cz.wifianalyzer.** {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}
