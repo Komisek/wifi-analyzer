@@ -8,10 +8,10 @@ Use [Semantic Versioning](https://semver.org/) and Git tags of the form `vX.Y.Z`
 
 | Field | Where | Example |
 | --- | --- | --- |
-| `versionName` | `app/build.gradle.kts` | `"1.0.0"` |
-| `versionCode` | `app/build.gradle.kts` | `1` (integer, must increase on every Play/sideload update) |
-| Git tag | annotated tag | `v1.0.0` |
-| APK file | GitHub Release asset | `wifi-analyzer-1.0.0.apk` |
+| `versionName` | `app/build.gradle.kts` | `"1.1.0"` |
+| `versionCode` | `app/build.gradle.kts` | `2` (integer, must increase on every Play/sideload update) |
+| Git tag | annotated tag | `v1.1.0` |
+| APK file | GitHub Release asset | `wifi-analyzer-1.1.0.apk` |
 
 For each release:
 
@@ -31,7 +31,7 @@ Configure signing as described in [building.md](building.md), then:
 Confirm the output:
 
 ```bash
-ls -lh dist/wifi-analyzer-1.0.0.apk
+ls -lh dist/wifi-analyzer-1.1.0.apk
 ```
 
 Keep the keystore and `keystore.properties` off GitHub. Losing the keystore means you cannot ship updates that Android will treat as the same app.
@@ -41,12 +41,12 @@ Keep the keystore and `keystore.properties` off GitHub. Losing the keystore mean
 Install the [GitHub CLI](https://cli.github.com/) and authenticate (`gh auth login`). From the repository root, with the version commit already on `main`:
 
 ```bash
-git tag -a v1.0.0 -m "Wi-Fi Analyzer 1.0.0"
-git push origin v1.0.0
+git tag -a v1.1.0 -m "Wi-Fi Analyzer 1.1.0"
+git push origin v1.1.0
 
-gh release create v1.0.0 \
-  dist/wifi-analyzer-1.0.0.apk \
-  --title "Wi-Fi Analyzer 1.0.0" \
+gh release create v1.1.0 \
+  dist/wifi-analyzer-1.1.0.apk \
+  --title "Wi-Fi Analyzer 1.1.0" \
   --notes-file CHANGELOG.md
 ```
 

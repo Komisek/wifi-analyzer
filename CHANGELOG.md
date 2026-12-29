@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-29
+
+### Added
+
+- Networks filters for security type and minimum signal strength, combinable with band, search, and sort. Optional SSID grouping with expandable access-point lists. Filter and grouping choices persist in DataStore.
+- CSV and JSON export of the current scan and measurement history through the Storage Access Framework or the share sheet. Formats are documented in [docs/export-format.md](docs/export-format.md).
+- English UI as the default language, with Czech in `values-cs`. The app follows the system language and supports per-app language in Android settings.
+- Offline IEEE OUI vendor lookup for MA-L, MA-M, and MA-S prefixes, including longest-match and randomized/locally administered MAC detection. Generator: `scripts/update-oui.py`.
+- Local measurement history (Room): manual snapshots, optional connected-RSSI recording, session detail, two-session comparison, delete, export, and retention.
+- Network quality test on the Connection tab: latency, jitter, and packet loss to the gateway, `1.1.1.1`, and a custom host, using ICMP ping with a TCP fallback.
+- History entry in the top app bar.
+
+### Changed
+
+- `INTERNET` is requested only so a user-started ping or TCP test can reach the chosen targets. There is no analytics and no data upload.
+- Channel recommendation copy is produced from structured domain values and localized in the UI.
+
 ## [1.0.0] - 2026-12-29
 
 ### Added
@@ -20,4 +37,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About dialog with version, MIT license, and a link to the project repository.
 - MIT license, public documentation, and local debug/release build scripts.
 
+[1.1.0]: https://github.com/Komisek/wifi-analyzer/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Komisek/wifi-analyzer/releases/tag/v1.0.0
