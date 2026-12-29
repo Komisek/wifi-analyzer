@@ -4,7 +4,7 @@ package cz.wifianalyzer.domain
  * Wi-Fi frequency band
  */
 enum class WifiBand(val label: String, val frequencyRange: IntRange) {
-    BAND_2_4_GHZ("2,4 GHz", 2400..2500),
+    BAND_2_4_GHZ("2.4 GHz", 2400..2500),
     BAND_5_GHZ("5 GHz", 5150..5895),
     BAND_6_GHZ("6 GHz", 5925..7125);
 
@@ -27,7 +27,7 @@ enum class WifiStandard(val label: String, val generation: Int) {
     WIFI_6("Wi-Fi 6", 6),      // 802.11ax (2.4/5 GHz)
     WIFI_6E("Wi-Fi 6E", 6),    // 802.11ax (6 GHz)
     WIFI_7("Wi-Fi 7", 7),      // 802.11be
-    UNKNOWN("Neznámý", 0);
+    UNKNOWN("Unknown", 0);
 
     companion object {
         fun fromAndroidStandard(wifiStandard: Int, frequencyMhz: Int): WifiStandard {
@@ -51,7 +51,7 @@ enum class ChannelWidth(val widthMhz: Int, val label: String) {
     WIDTH_80_MHZ(80, "80 MHz"),
     WIDTH_160_MHZ(160, "160 MHz"),
     WIDTH_320_MHZ(320, "320 MHz"),
-    UNKNOWN(0, "Neznámá");
+    UNKNOWN(0, "Unknown");
 
     companion object {
         fun fromAndroidChannelWidth(channelWidth: Int): ChannelWidth {
@@ -72,7 +72,7 @@ enum class ChannelWidth(val widthMhz: Int, val label: String) {
  * Security type
  */
 enum class SecurityType(val label: String) {
-    OPEN("Otevřená"),
+    OPEN("Open"),
     WEP("WEP"),
     WPA("WPA"),
     WPA2("WPA2"),
@@ -81,7 +81,7 @@ enum class SecurityType(val label: String) {
     OWE("OWE"),
     EAP("WPA2-Enterprise"),
     EAP_WPA3("WPA3-Enterprise"),
-    UNKNOWN("Neznámé");
+    UNKNOWN("Unknown");
 
     companion object {
         fun fromAndroidSecurityType(securityTypes: IntArray?): SecurityType {
@@ -148,8 +148,12 @@ data class WifiNetwork(
 ) {
     val band: WifiBand = WifiBand.fromFrequency(frequencyMhz)
     val channel: Int = FrequencyChannelMapper.frequencyToChannel(frequencyMhz)
-    val displaySsid: String = ssid.ifBlank { "Skrytá síť" }
-    val vendor: String = OuiLookup.getVendor(bssid)
+    val hiddenSsid: Boolean = ssid.isBlank()
+    val displaySsid: String = ssid
+    val vendor: String
+        get() = OuiLookup.getVendor(bssid)
+    val locallyAdministeredMac: Boolean
+        get() = OuiLookup.isLocallyAdministered(bssid)
     
     val signalQuality: SignalQuality = when {
         rssi >= -50 -> SignalQuality.EXCELLENT
@@ -168,11 +172,11 @@ data class WifiNetwork(
  * Signal quality level
  */
 enum class SignalQuality(val label: String, val colorIndex: Int) {
-    EXCELLENT("Výborný", 0),
-    GOOD("Dobrý", 1),
-    FAIR("Průměrný", 2),
-    WEAK("Slabý", 3),
-    VERY_WEAK("Velmi slabý", 4)
+    EXCELLENT("Excellent", 0),
+    GOOD("Good", 1),
+    FAIR("Fair", 2),
+    WEAK("Weak", 3),
+    VERY_WEAK("Very weak", 4)
 }
 
 /**
@@ -203,7 +207,7 @@ data class ConnectedWifiInfo(
     val isBssidRedacted: Boolean = ConnectedNetworkIdentity.isRedactedBssid(bssid)
 
     val displaySsid: String = when {
-        isSsidRedacted && ssid.isBlank() -> "Skrytá síť"
+        isSsidRedacted && ssid.isBlank() -> ""
         isSsidRedacted -> ConnectedNetworkIdentity.REDACTED_SSID
         else -> ConnectedNetworkIdentity.normalizeSsid(ssid)
     }
@@ -214,7 +218,10 @@ data class ConnectedWifiInfo(
         ConnectedNetworkIdentity.normalizeBssid(bssid)
     }
 
-    val vendor: String = if (isBssidRedacted) "" else OuiLookup.getVendor(bssid)
+    val vendor: String
+        get() = if (isBssidRedacted) "" else OuiLookup.getVendor(bssid)
+    val locallyAdministeredMac: Boolean
+        get() = !isBssidRedacted && OuiLookup.isLocallyAdministered(bssid)
     
     val signalQuality: SignalQuality = when {
         rssi >= -50 -> SignalQuality.EXCELLENT
@@ -231,11 +238,34 @@ data class ConnectedWifiInfo(
 data class ChannelRecommendation(
     val channel: Int,
     val score: Int,
-    val explanation: String,
+    val explanation: ChannelExplanation,
     val isDfs: Boolean = false,
     val isPsc: Boolean = false,
     val isCurrent: Boolean = false,
     val interferingNetworkCount: Int = 0
+)
+
+enum class ChannelScoreBand {
+    EXCELLENT,
+    GOOD,
+    AVERAGE,
+    WEAK,
+    POOR
+}
+
+enum class ChannelHint {
+    NONE,
+    NON_OVERLAPPING_24,
+    DFS,
+    PSC
+}
+
+data class ChannelExplanation(
+    val scoreBand: ChannelScoreBand,
+    val overlappingCount: Int,
+    val strongCount: Int,
+    val evaluateForeign: Boolean,
+    val hint: ChannelHint
 )
 
 /**
@@ -249,9 +279,24 @@ data class ChannelAdvice(
     val currentScore: Int? = null,
     val bestChannel: Int? = null,
     val bestScore: Int? = null,
-    val verdict: String? = null,
-    val connectionNote: String? = null,
+    val verdict: ChannelVerdict? = null,
+    val connectionNote: ChannelConnectionNote? = null,
     val evaluatesForeignInterference: Boolean = false
+)
+
+data class ChannelVerdict(
+    val ssid: String,
+    val currentChannel: Int,
+    val currentScore: Int,
+    val bestChannel: Int,
+    val bestScore: Int,
+    val optimal: Boolean
+)
+
+data class ChannelConnectionNote(
+    val connectedBand: WifiBand,
+    val connectedChannel: Int,
+    val viewedBand: WifiBand
 )
 
 /**

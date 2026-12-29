@@ -8,13 +8,13 @@
 
 Native Android app for inspecting nearby Wi-Fi networks, channel occupancy, and the connection you are using. It is free and open source under the [MIT License](LICENSE).
 
-The in-app UI is in **Czech**.
+The UI follows the system language. **English** is the default; **Czech** is included. You can also pick a language for this app in Android settings.
 
 <!-- TODO: add screenshots under docs/screenshots/ and embed them here. -->
 
 ## Features
 
-The app has four tabs:
+The app has four tabs, plus History from the top bar:
 
 ### Networks (`Sítě`)
 - Live Wi-Fi scan via `WifiManager`
@@ -22,7 +22,10 @@ The app has four tabs:
 - Band filters for 2.4 GHz, 5 GHz, and 6 GHz
 - Search by SSID or BSSID
 - Sort by signal strength, channel, or name
-- Per-network details: SSID, BSSID, RSSI (dBm), band, channel, frequency, channel width, Wi-Fi standard, security, vendor
+- Filters for security type and minimum signal strength
+- Optional grouping of access points that share an SSID
+- Save a measurement snapshot and export the current scan as CSV or JSON
+- Per-network details: SSID, BSSID, RSSI (dBm), band, channel, frequency, channel width, Wi-Fi standard, security, vendor (IEEE OUI, including MA-M and MA-S)
 
 ### Channels (`Kanály`)
 - Channel occupancy chart drawn with Jetpack Compose Canvas
@@ -47,6 +50,13 @@ See [docs/channel-recommendations.md](docs/channel-recommendations.md) for how s
 - TX/RX link speed and maximum supported rates
 - IPv4/IPv6 addresses, gateway, DNS servers
 - Wi-Fi standard and security type
+- Save a snapshot or record connected RSSI into History
+- Network quality test: latency, jitter, and packet loss to the gateway, 1.1.1.1, and a custom host
+
+### History
+- Saved snapshots, RSSI recordings, and quality-test results
+- Session detail, comparison of two sessions, delete, and export
+- Retention of 7, 30, or 90 days
 
 ## Supported radios
 
@@ -73,7 +83,7 @@ See [docs/channel-recommendations.md](docs/channel-recommendations.md) for how s
 You can also install over USB with debugging enabled:
 
 ```bash
-adb install -r wifi-analyzer-1.0.0.apk
+adb install -r wifi-analyzer-1.1.0.apk
 ```
 
 ### Faster scans
@@ -86,9 +96,13 @@ Android throttles Wi-Fi scans to **4 scans every 2 minutes**. To scan more often
 
 ## Privacy
 
-The app does **not** request the `INTERNET` permission. Scan results, connection details, and signal history stay on the device. Nothing is uploaded.
+Scan results, connection details, measurement history, and quality-test results stay on the device. Nothing is uploaded, and the app has no analytics.
+
+The `INTERNET` permission is used only when you start a ping or TCP quality test. The test contacts the default gateway, `1.1.1.1`, and the optional host you enter.
 
 Location permission is used only because Android gates Wi-Fi scan results and unredacted SSID/BSSID behind it. The app does not read GPS coordinates.
+
+Vendor names come from the public IEEE Registration Authority MA-L, MA-M, and MA-S listings. That data is **not** covered by the MIT license. See [NOTICE](NOTICE) and [app/src/main/assets/oui/README.md](app/src/main/assets/oui/README.md).
 
 ## Build from source
 
@@ -131,11 +145,11 @@ On ARM64 Linux or Windows on ARM (including some WSL setups), Google’s Linux b
 
 ```
 app/src/main/java/cz/wifianalyzer/
-├── domain/                 # Channel mapping, scoring, models
-├── data/                   # WifiManager / ConnectivityManager
+├── domain/                 # Channel mapping, scoring, filters, export, models
+├── data/                   # Wi-Fi APIs, Room history, DataStore, OUI, ping
 └── ui/                     # Jetpack Compose screens (MVVM)
-docs/                       # Architecture, scoring, build, release
-scripts/                    # Local debug and release build scripts
+docs/                       # Architecture, export format, scoring, build, release
+scripts/                    # Local builds and the IEEE OUI generator
 ```
 
 Architecture notes: [docs/architecture.md](docs/architecture.md).
@@ -147,3 +161,5 @@ Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Pl
 ## License
 
 This project is licensed under the [MIT License](LICENSE). Copyright (c) 2026 Pavel Rypien.
+
+The bundled IEEE OUI vendor table is separate from the MIT-licensed source. See [NOTICE](NOTICE).

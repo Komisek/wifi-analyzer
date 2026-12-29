@@ -13,7 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import cz.wifianalyzer.R
 import cz.wifianalyzer.domain.SecurityType
 import cz.wifianalyzer.domain.WifiNetwork
 import cz.wifianalyzer.ui.theme.SignalColors
@@ -76,7 +78,7 @@ fun WifiNetworkItem(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = network.displaySsid,
+                        text = network.localizedDisplaySsid(),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -88,7 +90,7 @@ fun WifiNetworkItem(
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(
                             imageVector = Icons.Default.Lock,
-                            contentDescription = "Zabezpečeno",
+                            contentDescription = stringResource(R.string.secured),
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -102,7 +104,7 @@ fun WifiNetworkItem(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                         ) {
                             Text(
-                                text = "Připojeno",
+                                text = stringResource(R.string.connected_badge),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Medium,
@@ -125,16 +127,16 @@ fun WifiNetworkItem(
                     modifier = Modifier.padding(top = 4.dp)
                 ) {
                     InfoChip(
-                        text = "${network.band.label} • CH ${network.channel}",
+                        text = "${network.band.localizedLabel()} • ${stringResource(R.string.channel, network.channel)}",
                         icon = Icons.Default.Router
                     )
-                    InfoChip(text = network.channelWidth.label)
-                    InfoChip(text = network.wifiStandard.label)
+                    InfoChip(text = network.channelWidth.localizedLabel())
+                    InfoChip(text = network.wifiStandard.localizedLabel())
                 }
                 
-                if (network.vendor.isNotBlank()) {
+                vendorLabel(network.vendor, network.locallyAdministeredMac)?.let { vendor ->
                     Text(
-                        text = network.vendor,
+                        text = vendor,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.padding(top = 4.dp)
@@ -153,12 +155,12 @@ fun WifiNetworkItem(
                     color = signalColor
                 )
                 Text(
-                    text = "dBm",
+                    text = stringResource(R.string.dbm),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${network.frequencyMhz} MHz",
+                    text = "${network.frequencyMhz} ${stringResource(R.string.mhz)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 2.dp)

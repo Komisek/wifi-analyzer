@@ -319,7 +319,8 @@ class ChannelRecommendationEngineTest {
         assertNotNull(channel11)
         assertEquals(100, channel11!!.score)
         assertEquals(0, channel11.interferingNetworkCount)
-        assertTrue(channel11.explanation.contains("bez cizího rušení") || channel11.explanation.contains("cizí"))
+        assertTrue(channel11.explanation.evaluateForeign)
+        assertEquals(0, channel11.explanation.overlappingCount)
         assertTrue(channel11.isCurrent)
     }
 
@@ -376,7 +377,8 @@ class ChannelRecommendationEngineTest {
 
         assertNotNull(channel11)
         assertEquals(0, channel11!!.interferingNetworkCount)
-        assertTrue(channel11.explanation.contains("bez cizího rušení"))
+        assertTrue(channel11.explanation.evaluateForeign)
+        assertEquals(0, channel11.explanation.overlappingCount)
     }
 
     @Test
@@ -411,7 +413,8 @@ class ChannelRecommendationEngineTest {
 
         assertNotNull(channel11)
         assertEquals(1, channel11!!.interferingNetworkCount)
-        assertTrue(channel11.explanation.contains("1 cizí síť ruší"))
+        assertEquals(1, channel11.explanation.overlappingCount)
+        assertTrue(channel11.explanation.evaluateForeign)
         assertTrue(channel11.score < 100)
     }
 
@@ -441,7 +444,9 @@ class ChannelRecommendationEngineTest {
         assertEquals(100, advice.currentScore)
         assertTrue(advice.evaluatesForeignInterference)
         assertNotNull(advice.verdict)
-        assertTrue(advice.verdict!!.contains("Aktuální kanál 11 (Komiskovi) je optimální"))
+        assertTrue(advice.verdict!!.optimal)
+        assertEquals(11, advice.verdict!!.currentChannel)
+        assertEquals("Komiskovi", advice.verdict!!.ssid)
         assertTrue(advice.displayedRecommendations.any { it.channel == 11 && it.isCurrent })
         assertNull(advice.connectionNote)
     }
@@ -483,8 +488,9 @@ class ChannelRecommendationEngineTest {
             advice.bestScore!! - advice.currentScore!! > 5
         )
         assertNotNull(advice.verdict)
-        assertTrue(advice.verdict!!.startsWith("Doporučujeme přepnout Komiskovi z kanálu 11"))
-        assertTrue(advice.verdict!!.contains("méně cizího rušení"))
+        assertFalse(advice.verdict!!.optimal)
+        assertEquals("Komiskovi", advice.verdict!!.ssid)
+        assertEquals(11, advice.verdict!!.currentChannel)
         assertTrue(advice.displayedRecommendations.any { it.isCurrent && it.channel == 11 })
     }
 
@@ -598,14 +604,14 @@ class ChannelRecommendationEngineTest {
         assertNull(advice.verdict)
         assertNull(advice.currentChannel)
         assertNotNull(advice.connectionNote)
-        assertTrue(advice.connectionNote!!.contains("2,4 GHz"))
-        assertTrue(advice.connectionNote!!.contains("CH 11"))
-        assertTrue(advice.connectionNote!!.contains("5 GHz"))
+        assertEquals(WifiBand.BAND_2_4_GHZ, advice.connectionNote!!.connectedBand)
+        assertEquals(11, advice.connectionNote!!.connectedChannel)
+        assertEquals(WifiBand.BAND_5_GHZ, advice.connectionNote!!.viewedBand)
 
         val channel36 = advice.recommendations.find { it.channel == 36 }
         assertNotNull(channel36)
         assertTrue(channel36!!.score < 100)
-        assertFalse(channel36.explanation.contains("cizí"))
+        assertFalse(channel36.explanation.evaluateForeign)
         assertTrue(advice.displayedRecommendations.none { it.isCurrent })
     }
 

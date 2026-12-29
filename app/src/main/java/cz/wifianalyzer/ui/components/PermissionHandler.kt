@@ -11,7 +11,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import cz.wifianalyzer.R
 
 @Composable
 fun PermissionRequiredCard(
@@ -38,7 +40,7 @@ fun PermissionRequiredCard(
             Spacer(modifier = Modifier.height(8.dp))
             
             Text(
-                text = "Chybí oprávnění",
+                text = stringResource(R.string.permission_required),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer
             )
@@ -46,7 +48,7 @@ fun PermissionRequiredCard(
             Spacer(modifier = Modifier.height(4.dp))
             
             Text(
-                text = "Pro vyhledávání Wi-Fi sítí je potřeba oprávnění k přístupu k poloze a blízkým zařízením.",
+                text = stringResource(R.string.permission_location_needed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onErrorContainer,
                 textAlign = TextAlign.Center
@@ -66,7 +68,7 @@ fun PermissionRequiredCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Povolit oprávnění")
+                Text(stringResource(R.string.grant_permission))
             }
         }
     }
@@ -98,7 +100,7 @@ fun LocationDisabledCard(
             Spacer(modifier = Modifier.height(8.dp))
             
             Text(
-                text = "Poloha je vypnutá",
+                text = stringResource(R.string.location_disabled),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
             )
@@ -106,7 +108,7 @@ fun LocationDisabledCard(
             Spacer(modifier = Modifier.height(4.dp))
             
             Text(
-                text = "Android vyžaduje zapnutou polohu pro vyhledávání Wi-Fi sítí.",
+                text = stringResource(R.string.location_needed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                 textAlign = TextAlign.Center
@@ -128,7 +130,7 @@ fun LocationDisabledCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Zapnout polohu")
+                Text(stringResource(R.string.enable_location))
             }
         }
     }
@@ -160,7 +162,7 @@ fun WifiDisabledCard(
             Spacer(modifier = Modifier.height(8.dp))
             
             Text(
-                text = "Wi-Fi je vypnuté",
+                text = stringResource(R.string.wifi_disabled),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer
             )
@@ -168,7 +170,7 @@ fun WifiDisabledCard(
             Spacer(modifier = Modifier.height(4.dp))
             
             Text(
-                text = "Zapněte Wi-Fi pro vyhledávání sítí.",
+                text = stringResource(R.string.wifi_needed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 textAlign = TextAlign.Center
@@ -190,7 +192,7 @@ fun WifiDisabledCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Nastavení Wi-Fi")
+                Text(stringResource(R.string.wifi_settings))
             }
         }
     }
@@ -225,7 +227,7 @@ fun ThrottlingTipCard(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "Omezení vyhledávání Wi-Fi",
+                        text = stringResource(R.string.throttling_title),
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -236,7 +238,7 @@ fun ThrottlingTipCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Zavřít",
+                        contentDescription = stringResource(R.string.close),
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -245,7 +247,7 @@ fun ThrottlingTipCard(
             Spacer(modifier = Modifier.height(8.dp))
             
             Text(
-                text = "Android omezuje vyhledávání na 4 skeny za 2 minuty. Pro rychlejší skenování můžete toto omezení vypnout v Možnostech pro vývojáře:",
+                text = stringResource(R.string.throttling_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -253,7 +255,7 @@ fun ThrottlingTipCard(
             Spacer(modifier = Modifier.height(4.dp))
             
             Text(
-                text = "Nastavení → Systém → Možnosti pro vývojáře → Omezení vyhledávání Wi-Fi → Vypnout",
+                text = stringResource(R.string.throttling_path),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
             )
@@ -272,7 +274,7 @@ fun ThrottlingTipCard(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Možnosti pro vývojáře")
+                Text(stringResource(R.string.developer_options))
             }
         }
     }

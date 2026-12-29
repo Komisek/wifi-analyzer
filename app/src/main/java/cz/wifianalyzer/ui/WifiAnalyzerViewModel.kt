@@ -1,85 +1,129 @@
 package cz.wifianalyzer.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import cz.wifianalyzer.data.ExportWriter
+import cz.wifianalyzer.data.NetworkQualityTester
+import cz.wifianalyzer.data.OuiRepository
+import cz.wifianalyzer.data.PersistedUiPreferences
+import cz.wifianalyzer.data.UserPreferences
 import cz.wifianalyzer.data.WifiRepository
+import cz.wifianalyzer.data.history.HistoryDatabase
+import cz.wifianalyzer.data.history.HistoryRepository
+import cz.wifianalyzer.data.history.MeasurementSession
+import cz.wifianalyzer.data.history.SessionType
 import cz.wifianalyzer.domain.*
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/**
- * Main ViewModel for Wi-Fi Analyzer
- */
 class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(application) {
-    
+
     private val repository = WifiRepository(application)
-    
-    // Scan state
+    private val preferences = UserPreferences(application)
+    private val historyRepository = HistoryRepository(HistoryDatabase.get(application).historyDao())
+    private val ouiRepository = OuiRepository(application)
+    private val qualityTester = NetworkQualityTester()
+
     val scanResults = repository.scanResults
     val lastScanTimestamp = repository.lastScanTimestamp
     val isScanning = repository.isScanning
-    
-    // Connected Wi-Fi state
     val connectedWifi = repository.connectedWifi
-    
-    // Filter and sort state
-    private val _selectedBandFilter = MutableStateFlow<WifiBand?>(null)
-    val selectedBandFilter: StateFlow<WifiBand?> = _selectedBandFilter.asStateFlow()
-    
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
-    
-    private val _sortOption = MutableStateFlow(SortOption.SIGNAL_STRENGTH)
-    val sortOption: StateFlow<SortOption> = _sortOption.asStateFlow()
-    
-    // Auto-scan state
+
+    val persistedPreferences: StateFlow<PersistedUiPreferences> = preferences.preferences.stateIn(
+        viewModelScope,
+        SharingStarted.Eagerly,
+        PersistedUiPreferences()
+    )
+
+    val historySessions: StateFlow<List<MeasurementSession>> = historyRepository.sessions.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        emptyList()
+    )
+
+    private val _ouiReady = MutableStateFlow(OuiLookup.isLoaded)
+    val ouiReady: StateFlow<Boolean> = _ouiReady.asStateFlow()
+
     private val _autoScanEnabled = MutableStateFlow(false)
     val autoScanEnabled: StateFlow<Boolean> = _autoScanEnabled.asStateFlow()
-    
-    private val _autoScanInterval = MutableStateFlow(10_000L) // 10 seconds default
+
+    private val _autoScanInterval = MutableStateFlow(10_000L)
     val autoScanInterval: StateFlow<Long> = _autoScanInterval.asStateFlow()
-    
+
     private var autoScanJob: Job? = null
-    
-    // Channel recommendations
+
     private val _channelAdvice = MutableStateFlow<Map<WifiBand, ChannelAdvice>>(emptyMap())
     val channelAdvice: StateFlow<Map<WifiBand, ChannelAdvice>> = _channelAdvice.asStateFlow()
 
     private val _channelRecommendations = MutableStateFlow<Map<WifiBand, List<ChannelRecommendation>>>(emptyMap())
     val channelRecommendations: StateFlow<Map<WifiBand, List<ChannelRecommendation>>> = _channelRecommendations.asStateFlow()
-    
-    // Signal history for time-series
+
     private val _signalHistory = MutableStateFlow<Map<String, NetworkSignalHistory>>(emptyMap())
     val signalHistory: StateFlow<Map<String, NetworkSignalHistory>> = _signalHistory.asStateFlow()
 
-    // Continuous history of the currently connected network, including roaming
     private val _connectedSignalHistory = MutableStateFlow<NetworkSignalHistory?>(null)
     val connectedSignalHistory: StateFlow<NetworkSignalHistory?> = _connectedSignalHistory.asStateFlow()
-    
-    private val _selectedNetworksForGraph = MutableStateFlow<Set<String>>(emptySet()) // BSSIDs
+
+    private val _selectedNetworksForGraph = MutableStateFlow<Set<String>>(emptySet())
     val selectedNetworksForGraph: StateFlow<Set<String>> = _selectedNetworksForGraph.asStateFlow()
-    
+
     private val _signalRecordingPaused = MutableStateFlow(false)
     val signalRecordingPaused: StateFlow<Boolean> = _signalRecordingPaused.asStateFlow()
-    
+
     private var signalRecordingJob: Job? = null
-    
-    // Throttling tip state
+
     private val _showThrottlingTip = MutableStateFlow(true)
     val showThrottlingTip: StateFlow<Boolean> = _showThrottlingTip.asStateFlow()
-    
+
+    private val _historyRecording = MutableStateFlow(false)
+    val historyRecording: StateFlow<Boolean> = _historyRecording.asStateFlow()
+    private var historyRecordingJob: Job? = null
+    private var historyRecordingSessionId: Long? = null
+    private val historyRecordingSamples = mutableListOf<SignalMeasurement>()
+
+    private val _qualityState = MutableStateFlow(QualityTestUiState())
+    val qualityState: StateFlow<QualityTestUiState> = _qualityState.asStateFlow()
+    private var qualityJob: Job? = null
+
+    private val _statusMessage = MutableStateFlow<String?>(null)
+    val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
+
+    val filterCriteria: StateFlow<NetworkFilterCriteria> = combine(
+        persistedPreferences,
+        searchQuery
+    ) { prefs, query ->
+        NetworkFilterCriteria(
+            band = prefs.band,
+            query = query,
+            securityTypes = prefs.securityTypes,
+            minRssiDbm = prefs.minRssiDbm,
+            sortOption = prefs.sortOption,
+            groupBySsid = prefs.groupBySsid
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, NetworkFilterCriteria())
+
     init {
         repository.startScanResultsListener()
         repository.startConnectionMonitor()
-        
-        // Update channel recommendations when scan results or connection change
+
+        viewModelScope.launch {
+            ouiRepository.ensureLoaded()
+            _ouiReady.value = true
+        }
+
         viewModelScope.launch {
             combine(scanResults, connectedWifi) { networks, connected ->
                 networks to connected
@@ -102,30 +146,26 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
                 }
             }
         }
-        
-        // Start signal recording
+
+        viewModelScope.launch {
+            persistedPreferences.collect { prefs ->
+                historyRepository.applyRetention(prefs.historyRetentionDays)
+            }
+        }
+
         startSignalRecording()
     }
-    
-    // Permission and state checks
+
     fun hasRequiredPermissions() = repository.hasRequiredPermissions()
     fun getRequiredPermissions() = repository.getRequiredPermissions()
     fun isWifiEnabled() = repository.isWifiEnabled()
     fun isLocationEnabled() = repository.isLocationEnabled()
-    
-    /**
-     * Called after runtime permissions are granted to refresh the connection monitor.
-     * This ensures SSID/BSSID are properly detected with FLAG_INCLUDE_LOCATION_INFO.
-     */
+
     fun onPermissionsGranted() {
         repository.refreshConnectionMonitor()
         startScan()
     }
 
-    /**
-     * Refresh connection identity when the app returns to the foreground,
-     * for example after the user granted permissions in system settings.
-     */
     fun onAppResumed() {
         if (hasRequiredPermissions()) {
             repository.refreshConnectionMonitor()
@@ -134,19 +174,14 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
             repository.refreshConnectedWifi()
         }
     }
-    
-    // Scanning
+
     fun startScan(): Boolean = repository.startScan()
-    
+
     fun setAutoScan(enabled: Boolean) {
         _autoScanEnabled.value = enabled
-        if (enabled) {
-            startAutoScan()
-        } else {
-            stopAutoScan()
-        }
+        if (enabled) startAutoScan() else stopAutoScan()
     }
-    
+
     fun setAutoScanInterval(intervalMs: Long) {
         _autoScanInterval.value = intervalMs
         if (_autoScanEnabled.value) {
@@ -154,74 +189,82 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
             startAutoScan()
         }
     }
-    
+
     private fun startAutoScan() {
         autoScanJob?.cancel()
         autoScanJob = viewModelScope.launch {
             while (true) {
                 delay(_autoScanInterval.value)
-                if (_autoScanEnabled.value) {
-                    startScan()
-                }
+                if (_autoScanEnabled.value) startScan()
             }
         }
     }
-    
+
     private fun stopAutoScan() {
         autoScanJob?.cancel()
         autoScanJob = null
     }
-    
-    // Filtering and sorting
+
     fun setBandFilter(band: WifiBand?) {
-        _selectedBandFilter.value = band
+        viewModelScope.launch { preferences.setBand(band) }
     }
-    
+
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
     }
-    
-    fun setSortOption(option: SortOption) {
-        _sortOption.value = option
+
+    fun setSortOption(option: NetworkSortOption) {
+        viewModelScope.launch { preferences.setSortOption(option) }
     }
-    
-    fun getFilteredAndSortedNetworks(): List<WifiNetwork> {
-        var networks = scanResults.value
-        
-        // Apply band filter
-        _selectedBandFilter.value?.let { band ->
-            networks = networks.filter { it.band == band }
+
+    fun toggleSecurityFilter(type: SecurityType) {
+        viewModelScope.launch {
+            val current = persistedPreferences.value.securityTypes
+            val next = if (type in current) current - type else current + type
+            preferences.setSecurityTypes(next)
         }
-        
-        // Apply search filter
-        val query = _searchQuery.value.lowercase()
-        if (query.isNotBlank()) {
-            networks = networks.filter { 
-                it.displaySsid.lowercase().contains(query) ||
-                it.bssid.lowercase().contains(query)
-            }
-        }
-        
-        // Apply sorting
-        networks = when (_sortOption.value) {
-            SortOption.SIGNAL_STRENGTH -> networks.sortedByDescending { it.rssi }
-            SortOption.CHANNEL -> networks.sortedWith(
-                compareBy({ it.band.ordinal }, { it.channel })
-            )
-            SortOption.SSID -> networks.sortedBy { it.displaySsid.lowercase() }
-        }
-        
-        return networks
     }
-    
-    // Channel recommendations
+
+    fun clearSecurityFilters() {
+        viewModelScope.launch { preferences.setSecurityTypes(emptySet()) }
+    }
+
+    fun setMinRssi(minRssiDbm: Int) {
+        viewModelScope.launch { preferences.setMinRssi(minRssiDbm) }
+    }
+
+    fun setGroupBySsid(enabled: Boolean) {
+        viewModelScope.launch { preferences.setGroupBySsid(enabled) }
+    }
+
+    fun setHistoryRetentionDays(days: Int) {
+        viewModelScope.launch { preferences.setHistoryRetentionDays(days) }
+    }
+
+    fun setCustomPingHost(host: String) {
+        viewModelScope.launch { preferences.setCustomPingHost(host) }
+        _qualityState.update { it.copy(customHost = host) }
+    }
+
+    fun filteredNetworks(): List<WifiNetwork> {
+        return NetworkFilters.apply(scanResults.value, filterCriteria.value)
+    }
+
+    fun groupedNetworks(): List<SsidGroup> {
+        val connectedBssid = connectedWifi.value?.takeIf { !it.isBssidRedacted }?.bssid
+        return NetworkFilters.groupBySsid(
+            networks = filteredNetworks(),
+            connectedBssid = connectedBssid,
+            sortOption = filterCriteria.value.sortOption
+        )
+    }
+
     private fun updateChannelRecommendations(
         networks: List<WifiNetwork>,
         connectedWifi: ConnectedWifiInfo?
     ) {
         val advice = mutableMapOf<WifiBand, ChannelAdvice>()
         val recommendations = mutableMapOf<WifiBand, List<ChannelRecommendation>>()
-
         WifiBand.entries.forEach { band ->
             val bandAdvice = ChannelRecommendationEngine.getChannelAdvice(
                 networks = networks,
@@ -231,18 +274,16 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
             advice[band] = bandAdvice
             recommendations[band] = bandAdvice.recommendations
         }
-
         _channelAdvice.value = advice
         _channelRecommendations.value = recommendations
     }
-    
-    // Signal history / time-series
+
     fun toggleNetworkSelection(bssid: String) {
         _selectedNetworksForGraph.update { current ->
             if (bssid in current) current - bssid else current + bssid
         }
     }
-    
+
     fun selectConnectedNetwork() {
         connectedWifi.value?.bssid?.let { bssid ->
             if (bssid.isNotBlank()) {
@@ -250,39 +291,34 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
             }
         }
     }
-    
-    fun clearSelectedNetworks() {
-        _selectedNetworksForGraph.value = emptySet()
-    }
-    
+
     fun toggleSignalRecording() {
         _signalRecordingPaused.value = !_signalRecordingPaused.value
     }
-    
+
     fun clearSignalHistory() {
         _signalHistory.value = emptyMap()
         _connectedSignalHistory.value = null
     }
-    
+
     private fun startSignalRecording() {
         signalRecordingJob?.cancel()
         signalRecordingJob = viewModelScope.launch {
             while (true) {
-                delay(1000) // Record every second from live WifiInfo
-                
+                delay(1000)
                 if (!_signalRecordingPaused.value) {
                     recordCurrentSignals()
                 }
             }
         }
     }
-    
+
     private fun recordCurrentSignals() {
         val currentTime = System.currentTimeMillis()
         val networks = scanResults.value
         val selectedBssids = _selectedNetworksForGraph.value
         val connectedInfo = repository.sampleLiveConnection()
-        
+
         val connectedBssid = connectedInfo?.bssid
         val bssidsToRecord = if (!connectedBssid.isNullOrBlank()) {
             selectedBssids + connectedBssid
@@ -314,57 +350,211 @@ class WifiAnalyzerViewModel(application: Application) : AndroidViewModel(applica
         } else {
             _connectedSignalHistory.value = null
         }
-        
+
         if (bssidsToRecord.isEmpty()) return
-        
+
         _signalHistory.update { history ->
             val newHistory = history.toMutableMap()
-            
             bssidsToRecord.forEach { bssid ->
                 val network = networks.find { it.bssid.equals(bssid, ignoreCase = true) }
                 val connectedMatch = connectedInfo?.takeIf { it.bssid.equals(bssid, ignoreCase = true) }
-                
                 val rssi = connectedMatch?.rssi ?: network?.rssi
                 val ssid = connectedMatch?.displaySsid ?: network?.displaySsid ?: ""
-                
                 if (rssi != null) {
-                    val measurement = SignalMeasurement(
-                        rssi = rssi,
-                        bssid = bssid,
-                        timestamp = currentTime
-                    )
-                    
+                    val measurement = SignalMeasurement(rssi = rssi, bssid = bssid, timestamp = currentTime)
                     val existingHistory = newHistory[bssid]
-                    val measurements = (existingHistory?.measurements ?: emptyList()) + measurement
-                    val trimmedMeasurements = measurements.takeLast(300)
-                    
+                    val measurements = ((existingHistory?.measurements ?: emptyList()) + measurement).takeLast(300)
                     newHistory[bssid] = NetworkSignalHistory(
                         ssid = ssid,
                         bssid = bssid,
-                        measurements = trimmedMeasurements
+                        measurements = measurements
                     )
                 }
             }
-            
             newHistory
         }
     }
-    
-    // Throttling tip
+
     fun dismissThrottlingTip() {
         _showThrottlingTip.value = false
     }
-    
+
+    fun saveSnapshot(label: String?) {
+        viewModelScope.launch {
+            historyRepository.saveSnapshot(
+                label = label,
+                connected = connectedWifi.value,
+                networks = scanResults.value
+            )
+        }
+    }
+
+    fun toggleHistoryRecording(label: String?) {
+        if (_historyRecording.value) {
+            stopHistoryRecording()
+        } else {
+            startHistoryRecording(label)
+        }
+    }
+
+    private fun startHistoryRecording(label: String?) {
+        viewModelScope.launch {
+            historyRecordingSamples.clear()
+            val id = historyRepository.saveSnapshot(
+                label = label,
+                connected = connectedWifi.value,
+                networks = scanResults.value,
+                type = SessionType.RECORDING
+            )
+            historyRecordingSessionId = id
+            _historyRecording.value = true
+            historyRecordingJob?.cancel()
+            historyRecordingJob = viewModelScope.launch {
+                while (_historyRecording.value) {
+                    delay(1000)
+                    val connected = repository.sampleLiveConnection() ?: continue
+                    historyRecordingSamples.add(
+                        SignalMeasurement(connected.rssi, connected.bssid, System.currentTimeMillis())
+                    )
+                    val sessionId = historyRecordingSessionId ?: continue
+                    historyRepository.updateRecording(
+                        id = sessionId,
+                        connected = connected,
+                        networks = scanResults.value,
+                        rssiSamples = historyRecordingSamples.toList()
+                    )
+                }
+            }
+        }
+    }
+
+    private fun stopHistoryRecording() {
+        _historyRecording.value = false
+        historyRecordingJob?.cancel()
+        historyRecordingJob = null
+        historyRecordingSessionId = null
+    }
+
+    suspend fun loadSession(id: Long): MeasurementSession? = historyRepository.getSession(id)
+
+    fun deleteSession(id: Long) {
+        viewModelScope.launch { historyRepository.delete(id) }
+    }
+
+    fun startQualityTest(customHost: String) {
+        if (_qualityState.value.running) return
+        qualityJob?.cancel()
+        qualityJob = viewModelScope.launch {
+            val gateway = connectedWifi.value?.gateway
+            val host = customHost.trim().ifBlank { persistedPreferences.value.customPingHost }
+            preferences.setCustomPingHost(host)
+            _qualityState.value = QualityTestUiState(
+                running = true,
+                customHost = host,
+                progressLabelRole = QualityTargetRole.GATEWAY
+            )
+
+            val results = mutableListOf<QualityTargetResult>()
+            if (!gateway.isNullOrBlank()) {
+                val stats = qualityTester.probeHost(gateway) { done, total ->
+                    _qualityState.update {
+                        it.copy(progressDone = done, progressTotal = total, progressLabelRole = QualityTargetRole.GATEWAY)
+                    }
+                }
+                results += QualityTargetResult(QualityTargetRole.GATEWAY, gateway, stats)
+                _qualityState.update { it.copy(results = results.toList()) }
+            }
+
+            val dnsStats = qualityTester.probeHost("1.1.1.1") { done, total ->
+                _qualityState.update {
+                    it.copy(progressDone = done, progressTotal = total, progressLabelRole = QualityTargetRole.PUBLIC_DNS)
+                }
+            }
+            results += QualityTargetResult(QualityTargetRole.PUBLIC_DNS, "1.1.1.1", dnsStats)
+            _qualityState.update { it.copy(results = results.toList()) }
+
+            if (host.isNotBlank() && host != "1.1.1.1" && host != gateway) {
+                val customStats = qualityTester.probeHost(host) { done, total ->
+                    _qualityState.update {
+                        it.copy(progressDone = done, progressTotal = total, progressLabelRole = QualityTargetRole.CUSTOM)
+                    }
+                }
+                results += QualityTargetResult(QualityTargetRole.CUSTOM, host, customStats)
+            }
+
+            val verdict = PingStatistics.verdict(results)
+            _qualityState.value = QualityTestUiState(
+                running = false,
+                customHost = host,
+                results = results,
+                verdict = verdict
+            )
+        }
+    }
+
+    fun saveQualityResults(label: String?) {
+        val state = _qualityState.value
+        val verdict = state.verdict ?: return
+        viewModelScope.launch {
+            historyRepository.saveSnapshot(
+                label = label,
+                connected = connectedWifi.value,
+                networks = scanResults.value,
+                type = SessionType.QUALITY,
+                qualityResults = state.results,
+                verdict = verdict
+            )
+        }
+    }
+
+    fun exportScanCsv(): String {
+        return ScanExport.scanCsv(
+            networks = scanResults.value,
+            scanTimestampMs = lastScanTimestamp.value,
+            connectedBssid = connectedWifi.value?.bssid
+        )
+    }
+
+    fun exportScanJson(): String {
+        return ScanExport.scanJson(
+            networks = scanResults.value,
+            scanTimestampMs = lastScanTimestamp.value,
+            connectedBssid = connectedWifi.value?.bssid
+        )
+    }
+
+    suspend fun exportHistoryCsv(): String {
+        return ScanExport.historyCsv(historyRepository.getAll().map { it.toExportSession() })
+    }
+
+    suspend fun exportHistoryJson(): String {
+        return ScanExport.historyJson(historyRepository.getAll().map { it.toExportSession() })
+    }
+
+    fun writeExport(uri: Uri, content: String) {
+        ExportWriter.writeToUri(getApplication(), uri, content)
+    }
+
+    fun shareExport(fileName: String, mimeType: String, content: String) {
+        ExportWriter.share(getApplication(), fileName, mimeType, content)
+    }
+
     override fun onCleared() {
         super.onCleared()
         repository.cleanup()
         autoScanJob?.cancel()
         signalRecordingJob?.cancel()
+        historyRecordingJob?.cancel()
+        qualityJob?.cancel()
     }
 }
 
-enum class SortOption(val label: String) {
-    SIGNAL_STRENGTH("Síla signálu"),
-    CHANNEL("Kanál"),
-    SSID("SSID")
-}
+data class QualityTestUiState(
+    val running: Boolean = false,
+    val customHost: String = PersistedUiPreferences.DEFAULT_PING_HOST,
+    val results: List<QualityTargetResult> = emptyList(),
+    val verdict: QualityVerdict? = null,
+    val progressDone: Int = 0,
+    val progressTotal: Int = PingStatistics.DEFAULT_PROBE_COUNT,
+    val progressLabelRole: QualityTargetRole? = null
+)

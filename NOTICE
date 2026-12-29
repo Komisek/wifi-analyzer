@@ -1,0 +1,22 @@
+Wi-Fi Analyzer
+Copyright (c) 2026 Pavel Rypien
+
+This product includes software licensed under the MIT License. See LICENSE.
+
+---
+
+IEEE OUI vendor data
+--------------------
+
+The file app/src/main/assets/oui/oui.bin is derived from the public IEEE
+Registration Authority listings:
+
+  MA-L: https://standards-oui.ieee.org/oui/oui.csv
+  MA-M: https://standards-oui.ieee.org/oui28/mam.csv
+  MA-S: https://standards-oui.ieee.org/oui36/oui36.csv
+
+Retrieved: 2026-12-29
+
+This data is not covered by the MIT license. It is provided as-is under the
+terms of the IEEE Registration Authority. Organization names are used only to
+label Wi-Fi BSSIDs in the app. See app/src/main/assets/oui/README.md.

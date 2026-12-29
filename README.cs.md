@@ -8,13 +8,13 @@
 
 Nativní Android aplikace pro přehled okolních Wi-Fi sítí, obsazenosti kanálů a aktuálního připojení. Je zdarma a open source pod [licencí MIT](LICENSE).
 
-Uživatelské rozhraní aplikace je v **češtině**.
+Rozhraní se řídí jazykem systému. Výchozí je **angličtina**, součástí je i **čeština**. Jazyk aplikace lze zvolit také v nastavení Androidu.
 
 <!-- TODO: doplňte snímky obrazovky do docs/screenshots/ a vložte je sem. -->
 
 ## Funkce
 
-Aplikace má čtyři záložky:
+Aplikace má čtyři záložky a Historii v horní liště:
 
 ### Sítě
 - Živé skenování Wi-Fi pomocí `WifiManager`
@@ -22,7 +22,10 @@ Aplikace má čtyři záložky:
 - Filtry pásem 2,4 GHz, 5 GHz a 6 GHz
 - Vyhledávání podle SSID nebo BSSID
 - Řazení podle síly signálu, kanálu nebo názvu
-- U každé sítě: SSID, BSSID, RSSI (dBm), pásmo, kanál, frekvence, šířka kanálu, Wi-Fi standard, zabezpečení, výrobce
+- Filtry podle typu zabezpečení a minimální síly signálu
+- Volitelné seskupení přístupových bodů se stejným SSID
+- Uložení snímku měření a export aktuálního skenu do CSV nebo JSON
+- U každé sítě: SSID, BSSID, RSSI (dBm), pásmo, kanál, frekvence, šířka kanálu, Wi-Fi standard, zabezpečení, výrobce (IEEE OUI včetně MA-M a MA-S)
 
 ### Kanály
 - Graf obsazenosti kanálů v Jetpack Compose Canvas
@@ -47,6 +50,13 @@ Jak skóre vzniká: [docs/channel-recommendations.md](docs/channel-recommendatio
 - TX/RX rychlost a maximální podporované rychlosti
 - IPv4/IPv6 adresy, brána, DNS servery
 - Wi-Fi standard a typ zabezpečení
+- Uložení snímku nebo nahrávání RSSI připojené sítě do Historie
+- Test kvality sítě: zpoždění, jitter a ztrátovost k bráně, 1.1.1.1 a vlastnímu hostiteli
+
+### Historie
+- Uložené snímky, nahrávky RSSI a výsledky testu kvality
+- Detail měření, porovnání dvou měření, smazání a export
+- Uchování 7, 30 nebo 90 dní
 
 ## Podporované technologie
 
@@ -73,7 +83,7 @@ Jak skóre vzniká: [docs/channel-recommendations.md](docs/channel-recommendatio
 Instalace přes USB s povoleným laděním:
 
 ```bash
-adb install -r wifi-analyzer-1.0.0.apk
+adb install -r wifi-analyzer-1.1.0.apk
 ```
 
 ### Rychlejší skenování
@@ -86,9 +96,13 @@ Android omezuje Wi-Fi skeny na **4 skeny za 2 minuty**. Pro častější skenov�
 
 ## Soukromí
 
-Aplikace **nepožaduje** oprávnění `INTERNET`. Výsledky skenu, údaje o připojení a historie signálu zůstávají v zařízení. Nic se neodesílá.
+Výsledky skenu, údaje o připojení, historie měření a výsledky testu kvality zůstávají v zařízení. Nic se neodesílá a aplikace nemá analytiku.
+
+Oprávnění `INTERNET` se použije jen tehdy, když spustíte ping nebo TCP test kvality. Test kontaktuje výchozí bránu, `1.1.1.1` a volitelného hostitele, kterého zadáte.
 
 Oprávnění k poloze se používá jen proto, že Android za ním schovává výsledky Wi-Fi skenu a neredigované SSID/BSSID. Aplikace nečte GPS souřadnice.
+
+Názvy výrobců pocházejí z veřejných výpisů IEEE Registration Authority MA-L, MA-M a MA-S. Na tato data se **nevztahuje** licence MIT. Viz [NOTICE](NOTICE) a [app/src/main/assets/oui/README.md](app/src/main/assets/oui/README.md).
 
 ## Sestavení ze zdrojáků
 
@@ -131,11 +145,11 @@ Na ARM64 Linuxu nebo Windows on ARM (včetně některých WSL prostředí) jsou 
 
 ```
 app/src/main/java/cz/wifianalyzer/
-├── domain/                 # Mapování kanálů, skóre, modely
-├── data/                   # WifiManager / ConnectivityManager
+├── domain/                 # Mapování kanálů, skóre, filtry, export, modely
+├── data/                   # Wi-Fi API, historie Room, DataStore, OUI, ping
 └── ui/                     # Obrazovky Jetpack Compose (MVVM)
-docs/                       # Architektura, skóre, build, vydání
-scripts/                    # Lokální debug a release build skripty
+docs/                       # Architektura, formát exportu, skóre, build, vydání
+scripts/                    # Lokální buildy a generátor IEEE OUI
 ```
 
 Poznámky k architektuře: [docs/architecture.md](docs/architecture.md).
@@ -147,3 +161,5 @@ Issues a pull requesty jsou vítané. Viz [CONTRIBUTING.md](CONTRIBUTING.md). P�
 ## Licence
 
 Projekt je licencován pod [licencí MIT](LICENSE). Copyright (c) 2026 Pavel Rypien.
+
+Přibalená tabulka výrobců IEEE OUI je oddělená od zdrojového kódu pod licencí MIT. Viz [NOTICE](NOTICE).

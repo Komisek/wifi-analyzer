@@ -19,9 +19,14 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import cz.wifianalyzer.R
 import cz.wifianalyzer.domain.NetworkSignalHistory
 import cz.wifianalyzer.ui.WifiAnalyzerViewModel
+import cz.wifianalyzer.ui.components.displaySsid
+import cz.wifianalyzer.ui.components.localizedLabel
 import cz.wifianalyzer.ui.theme.NetworkGraphColors
 import cz.wifianalyzer.ui.theme.SignalColors
 
@@ -70,7 +75,7 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Síla signálu v čase",
+                        text = stringResource(R.string.signal_over_time),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -80,7 +85,7 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                         IconButton(onClick = { viewModel.toggleSignalRecording() }) {
                             Icon(
                                 imageVector = if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                contentDescription = if (isPaused) "Pokračovat" else "Pozastavit",
+                                contentDescription = stringResource(if (isPaused) R.string.resume else R.string.pause),
                                 tint = if (isPaused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
@@ -89,7 +94,7 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                         IconButton(onClick = { viewModel.clearSignalHistory() }) {
                             Icon(
                                 imageVector = Icons.Default.Delete,
-                                contentDescription = "Vymazat historii"
+                                contentDescription = stringResource(R.string.clear_history)
                             )
                         }
                         
@@ -98,7 +103,7 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                             IconButton(onClick = { viewModel.selectConnectedNetwork() }) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
-                                    contentDescription = "Přidat připojenou síť"
+                                    contentDescription = stringResource(R.string.add_connected_network)
                                 )
                             }
                         }
@@ -123,7 +128,7 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Nahrávání pozastaveno",
+                                text = stringResource(R.string.recording_paused),
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
@@ -155,13 +160,13 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Vyberte sítě pro sledování signálu",
+                            text = stringResource(R.string.select_networks),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Nebo se připojte k Wi-Fi síti",
+                            text = stringResource(R.string.or_connect),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
@@ -203,7 +208,7 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
             // Show available networks to select
             item {
                 Text(
-                    text = "Dostupné sítě pro sledování",
+                    text = stringResource(R.string.available_networks),
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
                 )
@@ -229,12 +234,12 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                     ) {
                         Column {
                             Text(
-                                text = network.displaySsid,
+                                text = displaySsid(network.ssid, network.hiddenSsid),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "${network.rssi} dBm • ${network.band.label}",
+                                text = "${network.rssi} ${stringResource(R.string.dbm)} • ${network.band.localizedLabel()}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -242,7 +247,7 @@ fun SignalScreen(viewModel: WifiAnalyzerViewModel) {
                         
                         Icon(
                             imageVector = Icons.Default.Add,
-                            contentDescription = "Přidat",
+                            contentDescription = stringResource(R.string.add),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -380,7 +385,7 @@ private fun SignalStatsCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = history.ssid.ifBlank { "Skrytá síť" },
+                        text = displaySsid(history.ssid),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -391,7 +396,7 @@ private fun SignalStatsCard(
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                         ) {
                             Text(
-                                text = "Připojeno",
+                                text = stringResource(R.string.connected_badge),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
@@ -405,19 +410,19 @@ private fun SignalStatsCard(
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     history.currentRssi?.let {
                         StatItem(
-                            label = "Aktuální",
-                            value = "$it dBm",
+                            label = stringResource(R.string.current),
+                            value = "$it ${stringResource(R.string.dbm)}",
                             valueColor = SignalColors.forRssi(it)
                         )
                     }
                     history.minRssi?.let {
-                        StatItem(label = "Min", value = "$it dBm")
+                        StatItem(label = stringResource(R.string.min), value = "$it ${stringResource(R.string.dbm)}")
                     }
                     history.avgRssi?.let {
-                        StatItem(label = "Průměr", value = "${it.toInt()} dBm")
+                        StatItem(label = stringResource(R.string.avg), value = "${it.toInt()} ${stringResource(R.string.dbm)}")
                     }
                     history.maxRssi?.let {
-                        StatItem(label = "Max", value = "$it dBm")
+                        StatItem(label = stringResource(R.string.max), value = "$it ${stringResource(R.string.dbm)}")
                     }
                 }
                 
@@ -440,7 +445,7 @@ private fun SignalStatsCard(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = "$bssidChanges roaming přechod${if (bssidChanges > 1) "ů" else ""}",
+                                text = pluralStringResource(R.plurals.roaming_transitions, bssidChanges, bssidChanges),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
@@ -453,7 +458,7 @@ private fun SignalStatsCard(
                 IconButton(onClick = onRemove) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Odebrat",
+                        contentDescription = stringResource(R.string.remove),
                         modifier = Modifier.size(20.dp)
                     )
                 }

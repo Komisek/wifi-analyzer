@@ -110,4 +110,6 @@ Android Studio’s bundled tools do not remove this constraint for command-line 
 ./gradlew testDebugUnitTest
 ```
 
-Tests cover frequency/channel mapping, channel scoring and connected-network exclusion, OUI lookup, connected-network identity, and Wi-Fi models.
+Tests cover frequency/channel mapping, channel scoring and connected-network exclusion, OUI lookup (including MA-M / MA-S and locally administered MACs), filters and SSID grouping, CSV/JSON export escaping, ping parsing and jitter/loss, history comparison, connected-network identity, and Wi-Fi models.
+
+Refresh the offline vendor table with `python3 scripts/update-oui.py`. The generated `assets/oui/oui.bin` is committed so builds work offline.
