@@ -12,6 +12,15 @@
 # Domain models are plain Kotlin data; keep names useful if a crash is reported.
 -keep class cz.wifianalyzer.domain.** { *; }
 
+# Room
+-keep class * extends androidx.room.RoomDatabase
+-keep @androidx.room.Entity class *
+-keep @androidx.room.Dao interface *
+-dontwarn androidx.room.paging.**
+
+# DataStore
+-keep class androidx.datastore.** { *; }
+
 # Kotlin coroutines
 -dontwarn kotlinx.coroutines.**
 -keepclassmembers class kotlinx.coroutines.** {

@@ -28,9 +28,14 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import cz.wifianalyzer.R
 import cz.wifianalyzer.domain.*
 import cz.wifianalyzer.ui.WifiAnalyzerViewModel
+import cz.wifianalyzer.ui.components.localizedDisplaySsid
+import cz.wifianalyzer.ui.components.localizedLabel
+import cz.wifianalyzer.ui.components.localizedText
 import cz.wifianalyzer.ui.theme.NetworkGraphColors
 import cz.wifianalyzer.ui.theme.SignalColors
 
@@ -80,7 +85,7 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                 FilterChip(
                     selected = selectedBand == band,
                     onClick = { selectedBand = band },
-                    label = { Text(band.label) }
+                    label = { Text(band.localizedLabel()) }
                 )
             }
         }
@@ -94,7 +99,7 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "Obsazenost kanálů",
+                            text = stringResource(R.string.channel_occupancy),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -109,7 +114,7 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Žádné sítě na ${selectedBand.label}",
+                                    text = stringResource(R.string.no_networks_on_band, selectedBand.localizedLabel()),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -158,7 +163,7 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
                                 tint = MaterialTheme.colorScheme.primary
                             )
                             Text(
-                                text = "Doporučené kanály",
+                                text = stringResource(R.string.recommended_channels),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -168,7 +173,7 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
 
                         advice?.verdict?.let { verdict ->
                             Text(
-                                text = verdict,
+                                text = verdict.localizedText(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -178,7 +183,7 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
 
                         advice?.connectionNote?.let { note ->
                             Text(
-                                text = note,
+                                text = note.localizedText(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -187,9 +192,9 @@ fun ChannelsScreen(viewModel: WifiAnalyzerViewModel) {
 
                         Text(
                             text = when (selectedBand) {
-                                WifiBand.BAND_2_4_GHZ -> "Na 2,4 GHz preferujte nepřekrývající se kanály 1, 6 nebo 11."
-                                WifiBand.BAND_5_GHZ -> "DFS kanály (52-144) mohou být vynuceny k přepnutí kvůli radaru."
-                                WifiBand.BAND_6_GHZ -> "PSC kanály jsou preferované pro rychlejší vyhledávání klienty."
+                                WifiBand.BAND_2_4_GHZ -> stringResource(R.string.channel_tip_24)
+                                WifiBand.BAND_5_GHZ -> stringResource(R.string.channel_tip_5)
+                                WifiBand.BAND_6_GHZ -> stringResource(R.string.channel_tip_6)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -220,7 +225,7 @@ private fun ChannelLegend(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = "Legenda",
+            text = stringResource(R.string.channel_legend),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.SemiBold
         )
@@ -268,7 +273,7 @@ private fun ChannelLegend(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = network.displaySsid,
+                            text = network.localizedDisplaySsid(),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -282,7 +287,7 @@ private fun ChannelLegend(
                                 color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                             ) {
                                 Text(
-                                    text = "Připojeno",
+                                    text = stringResource(R.string.connected_badge),
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
@@ -292,14 +297,18 @@ private fun ChannelLegend(
                     }
 
                     Text(
-                        text = "CH ${network.channel} · ${network.channelWidth.label}",
+                        text = stringResource(
+                            R.string.channel_with_width,
+                            network.channel,
+                            network.channelWidth.localizedLabel()
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
                 Text(
-                    text = "${network.rssi} dBm",
+                    text = "${network.rssi} ${stringResource(R.string.dbm)}",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = SignalColors.forRssi(network.rssi)
@@ -700,7 +709,7 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                 color = scoreColor.copy(alpha = 0.2f)
             ) {
                 Text(
-                    text = "CH ${recommendation.channel}",
+                    text = stringResource(R.string.channel, recommendation.channel),
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -736,7 +745,7 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                         ) {
                             Text(
-                                text = "Aktuální",
+                                text = stringResource(R.string.current_channel_badge),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
@@ -750,7 +759,7 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                             color = MaterialTheme.colorScheme.tertiaryContainer
                         ) {
                             Text(
-                                text = "DFS",
+                                text = stringResource(R.string.dfs_short),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -764,7 +773,7 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                             color = MaterialTheme.colorScheme.secondaryContainer
                         ) {
                             Text(
-                                text = "PSC",
+                                text = stringResource(R.string.psc_short),
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -776,7 +785,7 @@ private fun ChannelRecommendationItem(recommendation: ChannelRecommendation) {
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = recommendation.explanation,
+                    text = recommendation.explanation.localizedText(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

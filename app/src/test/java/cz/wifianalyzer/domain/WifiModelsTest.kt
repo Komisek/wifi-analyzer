@@ -4,6 +4,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WifiModelsTest {
+
+    companion object {
+        @JvmStatic
+        @org.junit.BeforeClass
+        fun loadOui() {
+            OuiTestSupport.loadGeneratedAsset()
+        }
+    }
     
     // ==================== WifiBand Tests ====================
     
@@ -143,7 +151,8 @@ class WifiModelsTest {
             wifiStandard = WifiStandard.WIFI_4,
             securityType = SecurityType.WPA2
         )
-        assertEquals("Skrytá síť", network.displaySsid)
+        assertEquals("", network.displaySsid)
+        assertTrue(network.hiddenSsid)
     }
     
     @Test
@@ -241,7 +250,7 @@ class WifiModelsTest {
             wifiStandard = WifiStandard.WIFI_4,
             securityType = SecurityType.WPA2
         )
-        assertEquals("Ubiquiti", network.vendor)
+        assertEquals("Ubiquiti Inc", network.vendor)
     }
     
     // ==================== NetworkSignalHistory Tests ====================
@@ -315,7 +324,7 @@ class WifiModelsTest {
         )
 
         assertEquals("Komiskovi", info.displaySsid)
-        assertEquals("Ubiquiti", info.vendor)
+        assertEquals("Ubiquiti Inc", info.vendor)
         assertFalse(info.isBssidRedacted)
     }
 
