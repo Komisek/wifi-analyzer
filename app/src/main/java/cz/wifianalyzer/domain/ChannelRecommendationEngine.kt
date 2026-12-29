@@ -34,7 +34,7 @@ object ChannelRecommendationEngine {
         return validChannels.map { channel ->
             val overlapping = overlappingNetworks(channel, targetChannelWidth, interferingNetworks, band)
             val score = calculateChannelScore(channel, targetChannelWidth, interferingNetworks, band)
-            val explanation = generateExplanation(
+            val explanation = buildExplanation(
                 channel = channel,
                 score = score,
                 overlappingNetworks = overlapping,
@@ -85,7 +85,11 @@ object ChannelRecommendationEngine {
             null
         }
         val connectionNote = if (connectedWifi != null && connectedWifi.band != band) {
-            "Jste připojeni na ${connectedWifi.band.label} (CH ${connectedWifi.channel}) – níže jsou doporučení pro ${band.label}"
+            ChannelConnectionNote(
+                connectedBand = connectedWifi.band,
+                connectedChannel = connectedWifi.channel,
+                viewedBand = band
+            )
         } else {
             null
         }
@@ -227,57 +231,36 @@ object ChannelRecommendationEngine {
         return normalized.coerceIn(0.0, 1.0).pow(1.5)
     }
 
-    /**
-     * Generate Czech explanation for the recommendation
-     */
-    private fun generateExplanation(
+    private fun buildExplanation(
         channel: Int,
         score: Int,
         overlappingNetworks: List<WifiNetwork>,
         band: WifiBand,
         evaluateForeign: Boolean
-    ): String {
-        val parts = mutableListOf<String>()
-
-        when {
-            score >= 90 -> parts.add("Výborný kanál")
-            score >= 70 -> parts.add("Dobrý kanál")
-            score >= 50 -> parts.add("Průměrný kanál")
-            score >= 30 -> parts.add("Slabý kanál")
-            else -> parts.add("Nevhodný kanál")
+    ): ChannelExplanation {
+        val scoreBand = when {
+            score >= 90 -> ChannelScoreBand.EXCELLENT
+            score >= 70 -> ChannelScoreBand.GOOD
+            score >= 50 -> ChannelScoreBand.AVERAGE
+            score >= 30 -> ChannelScoreBand.WEAK
+            else -> ChannelScoreBand.POOR
         }
-
-        if (overlappingNetworks.isEmpty()) {
-            parts.add(if (evaluateForeign) "bez cizího rušení" else "bez rušení")
-        } else {
-            val count = overlappingNetworks.size
-            val strongCount = overlappingNetworks.count { it.rssi >= -60 }
-            val interferenceText = if (evaluateForeign) {
-                "$count ${pluralize(count, "cizí síť ruší", "cizí sítě ruší", "cizích sítí ruší")}"
-            } else {
-                "$count ${pluralize(count, "síť ruší", "sítě ruší", "sítí ruší")}"
-            }
-
-            if (strongCount > 0) {
-                parts.add("$interferenceText ($strongCount ${pluralize(strongCount, "silná", "silné", "silných")})")
-            } else {
-                parts.add(interferenceText)
-            }
+        val hint = when {
+            band == WifiBand.BAND_2_4_GHZ && channel in FrequencyChannelMapper.nonOverlappingChannels2_4Ghz ->
+                ChannelHint.NON_OVERLAPPING_24
+            band == WifiBand.BAND_5_GHZ && FrequencyChannelMapper.isDfsChannel(channel) ->
+                ChannelHint.DFS
+            band == WifiBand.BAND_6_GHZ && FrequencyChannelMapper.isPscChannel(channel) ->
+                ChannelHint.PSC
+            else -> ChannelHint.NONE
         }
-
-        when {
-            band == WifiBand.BAND_2_4_GHZ && channel in FrequencyChannelMapper.nonOverlappingChannels2_4Ghz -> {
-                parts.add("nepřekrývající se kanál")
-            }
-            band == WifiBand.BAND_5_GHZ && FrequencyChannelMapper.isDfsChannel(channel) -> {
-                parts.add("DFS kanál (radar)")
-            }
-            band == WifiBand.BAND_6_GHZ && FrequencyChannelMapper.isPscChannel(channel) -> {
-                parts.add("PSC kanál (preferovaný)")
-            }
-        }
-
-        return parts.joinToString(" – ")
+        return ChannelExplanation(
+            scoreBand = scoreBand,
+            overlappingCount = overlappingNetworks.size,
+            strongCount = overlappingNetworks.count { it.rssi >= -60 },
+            evaluateForeign = evaluateForeign,
+            hint = hint
+        )
     }
 
     private fun overlappingNetworks(
@@ -311,25 +294,17 @@ object ChannelRecommendationEngine {
         connectedWifi: ConnectedWifiInfo,
         current: ChannelRecommendation,
         best: ChannelRecommendation
-    ): String {
-        val name = connectedWifi.displaySsid
+    ): ChannelVerdict {
         val delta = best.score - current.score
-        return if (current.channel == best.channel || delta <= OPTIMAL_SCORE_DELTA) {
-            "Aktuální kanál ${current.channel} ($name) je optimální – není potřeba měnit."
-        } else {
-            "Doporučujeme přepnout $name z kanálu ${current.channel} (${current.score}/100) na kanál ${best.channel} (${best.score}/100, +$delta b., méně cizího rušení)."
-        }
-    }
-
-    /**
-     * Czech pluralization helper
-     */
-    internal fun pluralize(count: Int, one: String, few: String, many: String): String {
-        return when {
-            count == 1 -> one
-            count in 2..4 -> few
-            else -> many
-        }
+        val optimal = current.channel == best.channel || delta <= OPTIMAL_SCORE_DELTA
+        return ChannelVerdict(
+            ssid = connectedWifi.displaySsid,
+            currentChannel = current.channel,
+            currentScore = current.score,
+            bestChannel = best.channel,
+            bestScore = best.score,
+            optimal = optimal
+        )
     }
 
     /**

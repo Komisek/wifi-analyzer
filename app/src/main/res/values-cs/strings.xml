@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wi-Fi Analyzer</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_networks">Sítě</string>
+    <string name="nav_channels">Kanály</string>
+    <string name="nav_signal">Signál</string>
+    <string name="nav_connection">Připojení</string>
+    <string name="nav_history">Historie</string>
+
+    <!-- Networks screen -->
+    <string name="search_hint">Hledat SSID nebo BSSID…</string>
+    <string name="search_action">Hledat</string>
+    <string name="clear_search">Vymazat</string>
+    <string name="filter_all">Vše</string>
+    <string name="filter_2_4ghz">2,4 GHz</string>
+    <string name="filter_5ghz">5 GHz</string>
+    <string name="filter_6ghz">6 GHz</string>
+    <string name="sort_signal">Síla signálu</string>
+    <string name="sort_channel">Kanál</string>
+    <string name="sort_ssid">SSID</string>
+    <string name="sort_action">Řazení</string>
+    <string name="scan_button">Skenovat</string>
+    <string name="start_scan">Spustit sken</string>
+    <string name="last_scan">Poslední sken:</string>
+    <string name="no_networks">Žádné sítě nalezeny</string>
+    <string name="no_networks_filter">Žádné sítě neodpovídají filtru</string>
+    <string name="hidden_network">Skrytá síť</string>
+    <string name="auto_scan">Automatické skenování</string>
+    <string name="auto_scan_enabled">Povoleno</string>
+    <string name="auto_scan_interval">Interval: %d sekund</string>
+    <string name="auto_scan_description">Automaticky skenovat Wi-Fi sítě v pravidelných intervalech.</string>
+    <string name="auto_scan_warning">Android může omezit frekvenci skenování.</string>
+    <string name="auto_scan_action">Auto-sken</string>
+    <string name="close">Zavřít</string>
+    <string name="filter_security">Zabezpečení</string>
+    <string name="filter_min_signal">Minimální signál</string>
+    <string name="filter_min_signal_value">%d dBm nebo silnější</string>
+    <string name="filter_min_signal_any">Libovolný signál</string>
+    <string name="group_by_ssid">Seskupit podle SSID</string>
+    <string name="group_ap_count">%d přístupových bodů</string>
+    <string name="group_summary">%1$s · %2$s · %3$s</string>
+    <string name="rssi_dbm">%1$d dBm</string>
+    <string name="tx_short">TX</string>
+    <string name="rx_short">RX</string>
+    <string name="group_expand">Zobrazit přístupové body</string>
+    <string name="group_collapse">Skrýt přístupové body</string>
+    <string name="save_snapshot">Uložit snímek</string>
+    <string name="save_snapshot_title">Uložit měření</string>
+    <string name="save_snapshot_label">Popisek (volitelný)</string>
+    <string name="save_snapshot_hint">např. obývák, před změnou kanálu</string>
+    <string name="save">Uložit</string>
+    <string name="cancel">Zrušit</string>
+    <string name="export">Export</string>
+    <string name="export_csv">Exportovat CSV</string>
+    <string name="export_json">Exportovat JSON</string>
+    <string name="share_csv">Sdílet CSV</string>
+    <string name="share_json">Sdílet JSON</string>
+    <string name="export_scan_title">Exportovat sken</string>
+    <string name="filters">Filtry</string>
+    <string name="secured">Zabezpečeno</string>
+    <string name="vendor_randomized">Náhodná / soukromá MAC</string>
+
+    <plurals name="networks_count">
+        <item quantity="one">%d síť</item>
+        <item quantity="few">%d sítě</item>
+        <item quantity="many">%d sítí</item>
+        <item quantity="other">%d sítí</item>
+    </plurals>
+
+    <!-- Permissions -->
+    <string name="permission_required">Chybí oprávnění</string>
+    <string name="permission_location_needed">Pro vyhledávání Wi-Fi sítí je potřeba oprávnění k přístupu k poloze a blízkým zařízením.</string>
+    <string name="grant_permission">Povolit oprávnění</string>
+    <string name="location_disabled">Poloha je vypnutá</string>
+    <string name="location_needed">Android vyžaduje zapnutou polohu pro vyhledávání Wi-Fi sítí.</string>
+    <string name="enable_location">Zapnout polohu</string>
+    <string name="wifi_disabled">Wi-Fi je vypnuté</string>
+    <string name="wifi_needed">Zapněte Wi-Fi pro vyhledávání sítí.</string>
+    <string name="wifi_settings">Nastavení Wi-Fi</string>
+
+    <!-- Throttling tip -->
+    <string name="throttling_title">Omezení vyhledávání Wi-Fi</string>
+    <string name="throttling_description">Android omezuje vyhledávání na 4 skeny za 2 minuty. Pro rychlejší skenování můžete toto omezení vypnout v Možnostech pro vývojáře:</string>
+    <string name="throttling_path">Nastavení → Systém → Možnosti pro vývojáře → Omezení vyhledávání Wi-Fi → Vypnout</string>
+    <string name="developer_options">Možnosti pro vývojáře</string>
+
+    <!-- Channels screen -->
+    <string name="channel_occupancy">Obsazenost kanálů</string>
+    <string name="channel_legend">Legenda</string>
+    <string name="recommended_channels">Doporučené kanály</string>
+    <string name="no_networks_on_band">Žádné sítě na %s</string>
+    <string name="channel">CH %d</string>
+    <string name="channel_with_width">CH %1$d · %2$s</string>
+    <string name="dfs_short">DFS</string>
+    <string name="psc_short">PSC</string>
+    <string name="dfs_channel">DFS kanál (radar)</string>
+    <string name="psc_channel">PSC kanál (preferovaný)</string>
+    <string name="non_overlapping">nepřekrývající se kanál</string>
+    <string name="current_channel_badge">Aktuální</string>
+    <string name="connected_badge">Připojeno</string>
+    <string name="channel_tip_24">Na 2,4 GHz preferujte nepřekrývající se kanály 1, 6 nebo 11.</string>
+    <string name="channel_tip_5">DFS kanály (52–144) mohou být vynuceny k přepnutí kvůli radaru.</string>
+    <string name="channel_tip_6">PSC kanály jsou preferované pro rychlejší vyhledávání klienty.</string>
+    <string name="connection_note_other_band">Jste připojeni na %1$s (CH %2$d). Níže jsou doporučení pro %3$s.</string>
+    <string name="verdict_optimal">Aktuální kanál %1$d (%2$s) je optimální — není potřeba měnit.</string>
+    <string name="verdict_switch">Doporučujeme přepnout %1$s z kanálu %2$d (%3$d/100) na kanál %4$d (%5$d/100, +%6$d, méně cizího rušení).</string>
+    <string name="interference_with_strong">%1$s (%2$s)</string>
+    <string name="no_foreign_interference">bez cizího rušení</string>
+
+    <plurals name="networks_interfere">
+        <item quantity="one">%d síť ruší</item>
+        <item quantity="few">%d sítě ruší</item>
+        <item quantity="many">%d sítí ruší</item>
+        <item quantity="other">%d sítí ruší</item>
+    </plurals>
+    <plurals name="foreign_networks_interfere">
+        <item quantity="one">%d cizí síť ruší</item>
+        <item quantity="few">%d cizí sítě ruší</item>
+        <item quantity="many">%d cizích sítí ruší</item>
+        <item quantity="other">%d cizích sítí ruší</item>
+    </plurals>
+    <plurals name="strong_networks">
+        <item quantity="one">%d silná</item>
+        <item quantity="few">%d silné</item>
+        <item quantity="many">%d silných</item>
+        <item quantity="other">%d silných</item>
+    </plurals>
+
+    <!-- Channel scores -->
+    <string name="score_excellent">Výborný kanál</string>
+    <string name="score_good">Dobrý kanál</string>
+    <string name="score_average">Průměrný kanál</string>
+    <string name="score_weak">Slabý kanál</string>
+    <string name="score_poor">Nevhodný kanál</string>
+    <string name="no_interference">bez rušení</string>
+
+    <!-- Signal screen -->
+    <string name="signal_over_time">Síla signálu v čase</string>
+    <string name="pause">Pozastavit</string>
+    <string name="resume">Pokračovat</string>
+    <string name="clear_history">Vymazat historii</string>
+    <string name="recording_paused">Nahrávání pozastaveno</string>
+    <string name="select_networks">Vyberte sítě pro sledování signálu</string>
+    <string name="or_connect">Nebo se připojte k Wi-Fi síti</string>
+    <string name="current">Aktuální</string>
+    <string name="min">Min</string>
+    <string name="avg">Průměr</string>
+    <string name="max">Max</string>
+    <string name="connected">Připojeno</string>
+    <string name="available_networks">Dostupné sítě pro sledování</string>
+    <string name="add_connected_network">Přidat připojenou síť</string>
+    <string name="add">Přidat</string>
+    <string name="remove">Odebrat</string>
+    <string name="loading_signal">Načítám průběh signálu…</string>
+    <string name="tracking_network">Sleduji %1$s • %2$s</string>
+
+    <plurals name="roaming_transitions">
+        <item quantity="one">%d roamingový přechod</item>
+        <item quantity="few">%d roamingové přechody</item>
+        <item quantity="many">%d roamingových přechodů</item>
+        <item quantity="other">%d roamingových přechodů</item>
+    </plurals>
+
+    <!-- Connection screen -->
+    <string name="not_connected">Nejste připojeni k Wi-Fi</string>
+    <string name="connect_hint">Připojte se k Wi-Fi síti pro zobrazení detailů připojení</string>
+    <string name="wifi_info">Informace o Wi-Fi</string>
+    <string name="link_speed">Rychlost připojení</string>
+    <string name="network_info">Síťové údaje</string>
+    <string name="tips">Tipy</string>
+    <string name="connection_ok">Vaše Wi-Fi připojení vypadá dobře.</string>
+    <string name="tip_weak_signal">Signál je slabý. Zkuste se přiblížit k routeru nebo zvažte použití repeateru.</string>
+    <string name="tip_dfs">Jste připojeni na DFS kanálu. Radar může vynutit přepnutí kanálu.</string>
+    <string name="tip_upgrade_wifi6">Pro vyšší rychlosti zvažte upgrade na Wi-Fi 6/6E router.</string>
+    <string name="tip_low_link_speed">Nízká přenosová rychlost může být způsobena rušením nebo slabým signálem.</string>
+    <string name="vendor_ap">Výrobce AP</string>
+    <string name="not_available">N/A</string>
+    <string name="record_history">Nahrávat RSSI</string>
+    <string name="stop_recording">Zastavit nahrávání</string>
+    <string name="recording_history">Nahrávám RSSI připojené sítě do Historie</string>
+
+    <!-- Detail labels -->
+    <string name="bssid">BSSID</string>
+    <string name="frequency">Frekvence</string>
+    <string name="channel_label">Kanál</string>
+    <string name="band">Pásmo</string>
+    <string name="channel_width">Šířka kanálu</string>
+    <string name="wifi_standard">Wi-Fi standard</string>
+    <string name="security">Zabezpečení</string>
+    <string name="tx_speed">TX rychlost</string>
+    <string name="rx_speed">RX rychlost</string>
+    <string name="max_tx">Max TX</string>
+    <string name="max_rx">Max RX</string>
+    <string name="ipv4_address">IPv4 adresa</string>
+    <string name="subnet_mask">Maska podsítě</string>
+    <string name="gateway">Brána</string>
+    <string name="dns_servers">DNS servery</string>
+    <string name="ipv6_addresses">IPv6 adresy</string>
+
+    <!-- Signal quality -->
+    <string name="signal_excellent">Výborný</string>
+    <string name="signal_good">Dobrý</string>
+    <string name="signal_fair">Průměrný</string>
+    <string name="signal_weak">Slabý</string>
+    <string name="signal_very_weak">Velmi slabý</string>
+
+    <!-- Security types -->
+    <string name="security_open">Otevřená</string>
+    <string name="security_wep">WEP</string>
+    <string name="security_wpa">WPA</string>
+    <string name="security_wpa2">WPA2</string>
+    <string name="security_wpa3">WPA3</string>
+    <string name="security_wpa2_wpa3">WPA2/WPA3</string>
+    <string name="security_owe">OWE</string>
+    <string name="security_eap">WPA2-Enterprise</string>
+    <string name="security_eap_wpa3">WPA3-Enterprise</string>
+    <string name="security_unknown">Neznámé</string>
+
+    <!-- Bands / standards / widths -->
+    <string name="band_2_4ghz">2,4 GHz</string>
+    <string name="band_5ghz">5 GHz</string>
+    <string name="band_6ghz">6 GHz</string>
+    <string name="standard_wifi4">Wi-Fi 4</string>
+    <string name="standard_wifi5">Wi-Fi 5</string>
+    <string name="standard_wifi6">Wi-Fi 6</string>
+    <string name="standard_wifi6e">Wi-Fi 6E</string>
+    <string name="standard_wifi7">Wi-Fi 7</string>
+    <string name="standard_unknown">Neznámý</string>
+    <string name="width_mhz">%d MHz</string>
+    <string name="width_unknown">Neznámá</string>
+
+    <!-- Units -->
+    <string name="dbm">dBm</string>
+    <string name="mhz">MHz</string>
+    <string name="mbps">Mbps</string>
+    <string name="ms">ms</string>
+
+    <!-- About -->
+    <string name="about_title">O aplikaci</string>
+    <string name="about_version">Verze %1$s</string>
+    <string name="about_license">Licence: MIT © 2026 Pavel Rypien</string>
+    <string name="about_privacy">Výsledky skenu a historie zůstávají v zařízení. Ping nebo TCP test kontaktuje jen cíle, které zvolíte, a jen když ho spustíte. Žádná analytika a žádné odesílání dat.</string>
+    <string name="about_github">github.com/Komisek/wifi-analyzer</string>
+    <string name="about_close">Zavřít</string>
+    <string name="about_open">O aplikaci</string>
+    <string name="about_oui">Názvy výrobců pocházejí z veřejných registrů IEEE OUI a nevztahuje se na ně licence MIT.</string>
+
+    <!-- History -->
+    <string name="history_title">Historie</string>
+    <string name="history_empty">Zatím žádná uložená měření</string>
+    <string name="history_empty_hint">Uložte snímek ze záložky Sítě nebo Připojení, případně spusťte nahrávání RSSI.</string>
+    <string name="history_open">Otevřít historii</string>
+    <string name="history_detail">Měření</string>
+    <string name="history_delete">Smazat</string>
+    <string name="history_compare">Porovnat</string>
+    <string name="history_compare_pick">Vyberte dvě měření k porovnání</string>
+    <string name="history_compare_title">Porovnání</string>
+    <string name="history_before">Před</string>
+    <string name="history_after">Po</string>
+    <string name="history_rssi_delta">Změna RSSI: %1$+d dBm</string>
+    <string name="history_channel_changed">Kanál se změnil z %1$d na %2$d</string>
+    <string name="history_channel_same">Kanál zůstal %d</string>
+    <string name="history_cochannel">Sítě na stejném kanálu: %1$d → %2$d</string>
+    <string name="history_retention">Uchovávat historii</string>
+    <string name="history_retention_days">%d dní</string>
+    <string name="history_type_snapshot">Snímek</string>
+    <string name="history_type_recording">Nahrávání</string>
+    <string name="history_type_quality">Test kvality</string>
+    <string name="history_samples">%d vzorků RSSI</string>
+    <string name="history_export">Exportovat historii</string>
+    <string name="back">Zpět</string>
+    <string name="unlabeled">Bez názvu</string>
+
+    <!-- Quality test -->
+    <string name="quality_title">Kvalita sítě</string>
+    <string name="quality_description">Měří zpoždění, jitter a ztrátovost k routeru, veřejnému DNS a volitelnému hostiteli.</string>
+    <string name="quality_start">Spustit test</string>
+    <string name="quality_running">Probíhá test…</string>
+    <string name="quality_custom_host">Vlastní hostitel</string>
+    <string name="quality_target_gateway">Brána</string>
+    <string name="quality_target_dns">Veřejné DNS (1.1.1.1)</string>
+    <string name="quality_target_custom">Vlastní hostitel</string>
+    <string name="quality_method_icmp">ICMP ping</string>
+    <string name="quality_method_tcp">TCP spojení</string>
+    <string name="quality_loss">Ztráta %1$.0f%%</string>
+    <string name="quality_latency">Min/průměr/max %1$.0f / %2$.0f / %3$.0f ms</string>
+    <string name="quality_jitter">Jitter %1$.1f ms</string>
+    <string name="quality_progress">%1$s: %2$d / %3$d</string>
+    <string name="quality_save">Uložit výsledek</string>
+    <string name="quality_verdict_good">Zpoždění Wi-Fi i internetu vypadá v pořádku.</string>
+    <string name="quality_verdict_wifi">Cesta k routeru vypadá špatně. Pravděpodobně jde o problém Wi-Fi.</string>
+    <string name="quality_verdict_internet">Router je dostupný, ale veřejný cíl ne. Pravděpodobně jde o problém internetu.</string>
+    <string name="quality_verdict_mixed">Zhoršená je jak Wi-Fi, tak internetová cesta.</string>
+    <string name="quality_verdict_incomplete">Připojte se k Wi-Fi a spusťte test pro vyhodnocení.</string>
+    <string name="quality_no_gateway">Adresa brány zatím není k dispozici.</string>
+</resources>
