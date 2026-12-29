@@ -14,6 +14,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -23,6 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import cz.wifianalyzer.ui.WifiAnalyzerViewModel
+import cz.wifianalyzer.ui.about.AboutDialog
 import cz.wifianalyzer.ui.channels.ChannelsScreen
 import cz.wifianalyzer.ui.connection.ConnectionScreen
 import cz.wifianalyzer.ui.networks.NetworksScreen
@@ -69,6 +71,7 @@ val bottomNavItems = listOf(
 fun WifiAnalyzerApp() {
     val navController = rememberNavController()
     val viewModel: WifiAnalyzerViewModel = viewModel()
+    var showAbout by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -95,6 +98,14 @@ fun WifiAnalyzerApp() {
             
             TopAppBar(
                 title = { Text("Wi-Fi Analyzer") },
+                actions = {
+                    IconButton(onClick = { showAbout = true }) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = stringResource(R.string.about_open)
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
@@ -142,5 +153,9 @@ fun WifiAnalyzerApp() {
                 ConnectionScreen(viewModel = viewModel)
             }
         }
+    }
+
+    if (showAbout) {
+        AboutDialog(onDismiss = { showAbout = false })
     }
 }
