@@ -91,6 +91,6 @@ Scan export uses the Storage Access Framework (`ACTION_CREATE_DOCUMENT`) or the 
 | `ACCESS_NETWORK_STATE` | Observe the active Wi-Fi network |
 | `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION` | Android requires location permission for Wi-Fi scans and unredacted identifiers |
 | `NEARBY_WIFI_DEVICES` (`neverForLocation`) | Nearby Wi-Fi access on Android 13+ |
-| `INTERNET` | Ping / TCP quality test to the gateway, `1.1.1.1`, or a user-chosen host, only when the user starts the test |
+| `INTERNET` | Ping / TCP quality test to the gateway, `1.1.1.1`, and a user-chosen host (default `example.com`), only when the user starts the test |
 
 Location services must also be enabled; otherwise scans return empty results.

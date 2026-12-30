@@ -1,0 +1,1 @@
+Cílí na Android 16 (API 36), aby šla aplikace vydat na Google Play. Podklady pro obchody, zásady ochrany soukromí a poznámky k lokálnímu sestavení pro F-Droid a Play.

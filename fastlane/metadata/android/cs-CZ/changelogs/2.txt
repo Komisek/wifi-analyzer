@@ -1,0 +1,1 @@
+Filtry zabezpečení a minimálního signálu, volitelné seskupení podle SSID, export CSV/JSON, angličtina jako výchozí jazyk, názvy výrobců z IEEE OUI, historie měření v zařízení a ping/TCP test kvality k bráně, 1.1.1.1 a zvolenému hostiteli.

@@ -1,0 +1,1 @@
+Targets Android 16 (API 36) so the app can be published on Google Play. Store listings, privacy policy, and local F-Droid / Play packaging notes.

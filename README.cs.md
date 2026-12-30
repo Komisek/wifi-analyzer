@@ -72,7 +72,13 @@ Jak skóre vzniká: [docs/channel-recommendations.md](docs/channel-recommendatio
 - Oprávnění k blízkým zařízením na Androidu 13+
 - Zapnuté služby určování polohy (Android je vyžaduje pro výsledky skenu)
 
-## Instalace z GitHub Releases
+## Instalace
+
+- **F-Droid:** připravujeme
+- **Google Play:** připravujeme
+- **GitHub Releases:** [github.com/Komisek/wifi-analyzer/releases](https://github.com/Komisek/wifi-analyzer/releases)
+
+### Instalace z GitHub Releases
 
 1. Otevřete [GitHub Releases](https://github.com/Komisek/wifi-analyzer/releases) a stáhněte nejnovější `wifi-analyzer-X.Y.Z.apk`.
 2. V telefonu povolte instalaci z prohlížeče nebo správce souborů:
@@ -83,7 +89,7 @@ Jak skóre vzniká: [docs/channel-recommendations.md](docs/channel-recommendatio
 Instalace přes USB s povoleným laděním:
 
 ```bash
-adb install -r wifi-analyzer-1.1.0.apk
+adb install -r wifi-analyzer-1.1.1.apk
 ```
 
 ### Rychlejší skenování
@@ -96,11 +102,13 @@ Android omezuje Wi-Fi skeny na **4 skeny za 2 minuty**. Pro častější skenov�
 
 ## Soukromí
 
-Výsledky skenu, údaje o připojení, historie měření a výsledky testu kvality zůstávají v zařízení. Nic se neodesílá a aplikace nemá analytiku.
+Výsledky skenu, údaje o připojení, historie měření a výsledky testu kvality zůstávají v zařízení. Aplikace nemá analytiku. Test kvality posílá sondy jen na hostitele uvedené níže.
 
-Oprávnění `INTERNET` se použije jen tehdy, když spustíte ping nebo TCP test kvality. Test kontaktuje výchozí bránu, `1.1.1.1` a volitelného hostitele, kterého zadáte.
+Oprávnění `INTERNET` se použije jen tehdy, když spustíte ping nebo TCP test kvality. Test kontaktuje výchozí bránu, `1.1.1.1` a hostitele, kterého zadáte (výchozí je `example.com`).
 
 Oprávnění k poloze se používá jen proto, že Android za ním schovává výsledky Wi-Fi skenu a neredigované SSID/BSSID. Aplikace nečte GPS souřadnice.
+
+Úplné zásady: [PRIVACY.md](PRIVACY.md).
 
 Názvy výrobců pocházejí z veřejných výpisů IEEE Registration Authority MA-L, MA-M a MA-S. Na tato data se **nevztahuje** licence MIT. Viz [NOTICE](NOTICE) a [app/src/main/assets/oui/README.md](app/src/main/assets/oui/README.md).
 
@@ -109,7 +117,7 @@ Názvy výrobců pocházejí z veřejných výpisů IEEE Registration Authority 
 Potřebujete:
 
 - JDK 17
-- Android SDK s platformou 35 a build-tools 35.0.0
+- Android SDK s platformou 36 a build-tools 36.0.0
 
 Debug APK (nejprve unit testy, potom build):
 
@@ -128,6 +136,14 @@ cp keystore.properties.example keystore.properties
 ```
 
 Podepsané APK se zkopíruje do `dist/wifi-analyzer-<versionName>.apk`.
+
+Podepsaný balíček pro Play:
+
+```bash
+./scripts/build-bundle.sh
+```
+
+Podepsané AAB se zkopíruje do `dist/wifi-analyzer-<versionName>.aab`. Vydání v obchodech: [docs/google-play.md](docs/google-play.md) a [docs/fdroid/SUBMITTING.md](docs/fdroid/SUBMITTING.md).
 
 Ruční příkazy:
 

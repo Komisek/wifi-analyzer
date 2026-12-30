@@ -1,0 +1,26 @@
+Wi-Fi Analyzer is a free, open-source app for inspecting nearby Wi-Fi networks, channel occupancy, and the connection you are using. It is released under the MIT License.
+
+The interface follows the system language. English is the default and Czech is included. You can also pick a language for this app in Android settings.
+
+Networks
+See a live scan of nearby access points. Filter by 2.4 GHz, 5 GHz, and 6 GHz, search by SSID or BSSID, and sort by signal, channel, or name. Optional filters cover security type and minimum signal strength. Access points that share an SSID can be grouped. Each network shows SSID, BSSID, RSSI, band, channel, frequency, channel width, Wi-Fi standard, security, and vendor from the public IEEE OUI listings.
+
+Channels
+A channel occupancy chart draws overlapping networks by channel width and signal strength. Recommended channels are scored from 0 to 100 against the connected network. The chart marks non-overlapping 2.4 GHz channels 1 / 6 / 11, DFS channels on 5 GHz, and PSC channels on 6 GHz.
+
+Signal
+Watch signal strength over time for the connected network and selected scan results. The chart shows current, minimum, average, and maximum dBm, and marks roaming when the connected BSSID changes.
+
+Connection
+See SSID, BSSID, RSSI, frequency, channel, channel width, TX/RX link speed, IP addresses, gateway, DNS, Wi-Fi standard, and security. A quality test measures latency, jitter, and packet loss to the gateway, 1.1.1.1, and a host you choose.
+
+History
+Save snapshots, RSSI recordings, and quality-test results on the device. Open a session, compare two sessions, delete entries, and export CSV or JSON. History can be kept for 7, 30, or 90 days.
+
+Supported radios: 2.4 / 5 / 6 GHz, Wi-Fi 4 through Wi-Fi 7, channel widths from 20 to 320 MHz, and common security types including WPA3, WPA2, OWE, and enterprise networks.
+
+Requirements: Android 12 or newer. Android requires location permission (and nearby devices on Android 13+) for Wi-Fi scan results. Location services must be on. The app does not read GPS coordinates.
+
+Privacy: scan results, connection details, history, and quality-test results stay on the device. There are no accounts, ads, or analytics. The INTERNET permission is used only when you start a ping or TCP quality test.
+
+Source code: https://github.com/Komisek/wifi-analyzer

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-30
+
+### Changed
+
+- `compileSdk` and `targetSdk` are 36 so new Google Play submissions meet the Android 16 target API requirement in force since 31 August 2026.
+- Android Gradle Plugin 8.9.1 and Gradle 8.11.1, the minimum toolchain for compiling against API 36.
+- Release builds omit Git VCS metadata and Play dependency metadata so F-Droid and local artifacts stay comparable.
+
+### Added
+
+- Fastlane store listings for English and Czech, `PRIVACY.md`, Play Data safety notes, F-Droid submission notes, and `scripts/build-bundle.sh` for a signed Play AAB.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added
@@ -37,5 +49,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - About dialog with version, MIT license, and a link to the project repository.
 - MIT license, public documentation, and local debug/release build scripts.
 
+[1.1.1]: https://github.com/Komisek/wifi-analyzer/releases/tag/v1.1.1
 [1.1.0]: https://github.com/Komisek/wifi-analyzer/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Komisek/wifi-analyzer/releases/tag/v1.0.0

@@ -1,0 +1,1 @@
+First release: live Wi-Fi scan, channel occupancy chart, signal history, and connection details for 2.4 / 5 / 6 GHz. Czech UI. The app works offline and does not request INTERNET.

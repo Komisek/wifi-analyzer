@@ -35,3 +35,11 @@ Regenerate the asset with:
 ```bash
 python3 scripts/update-oui.py
 ```
+
+The gzip header is written with `mtime=0`, so the same CSV inputs produce the same `oui.bin`. IEEE updates the live listings over time, so a later download will not recreate an older committed file. For a reproducible rebuild, keep the three CSV files and run:
+
+```bash
+python3 scripts/update-oui.py --from-dir /path/to/csvs --date 2026-12-29
+```
+
+F-Droid should treat the committed `oui.bin` as a data asset (`scanignore`). See [docs/fdroid/SUBMITTING.md](../../../../../docs/fdroid/SUBMITTING.md).

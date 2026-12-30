@@ -1,0 +1,1 @@
+Filters for security and minimum signal, optional SSID grouping, CSV/JSON export, English as the default language, IEEE OUI vendor names, on-device measurement history, and a ping/TCP quality test to the gateway, 1.1.1.1, and a host you choose.

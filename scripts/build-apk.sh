@@ -11,7 +11,7 @@
 # Požadavky:
 #   - JDK 17+ (JAVA_HOME musí být nastaveno)
 #   - Android SDK (ANDROID_HOME nebo ANDROID_SDK_ROOT musí být nastaveno)
-#   - Android Build Tools a Platform 35
+#   - Android Build Tools a Platform 36
 #
 
 set -e
@@ -107,8 +107,8 @@ if [ -z "$ANDROID_HOME" ] || [ ! -d "$ANDROID_HOME" ]; then
   3. Nainstalujte potřebné komponenty:
      ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --install \\
        'platform-tools' \\
-       'platforms;android-35' \\
-       'build-tools;35.0.0'
+       'platforms;android-36' \\
+       'build-tools;36.0.0'
   
   4. Přidejte do ~/.bashrc nebo ~/.zshrc:
      export ANDROID_HOME=\$HOME/Android/Sdk
@@ -124,9 +124,9 @@ if [ ! -d "$ANDROID_HOME/platform-tools" ]; then
     $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'platform-tools'"
 fi
 
-if [ ! -d "$ANDROID_HOME/platforms/android-35" ]; then
-    warning "Platform 35 nebyla nalezena. Spusťte:
-    $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'platforms;android-35'"
+if [ ! -d "$ANDROID_HOME/platforms/android-36" ]; then
+    warning "Platform 36 nebyla nalezena. Spusťte:
+    $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install 'platforms;android-36'"
 fi
 
 success "Android SDK nalezeno: $ANDROID_HOME"
