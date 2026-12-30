@@ -1,0 +1,33 @@
+# Draft F-Droid metadata for cz.wifianalyzer
+# Copy to fdroiddata as metadata/cz.wifianalyzer.yml after tag v1.1.1 exists.
+# Format: https://f-droid.org/docs/Build_Metadata_Reference/
+
+Categories:
+  - Connectivity
+  - Network Analyzer
+License: MIT
+AuthorName: Pavel Rypien
+WebSite: https://github.com/Komisek/wifi-analyzer
+SourceCode: https://github.com/Komisek/wifi-analyzer
+IssueTracker: https://github.com/Komisek/wifi-analyzer/issues
+Changelog: https://github.com/Komisek/wifi-analyzer/releases
+
+AutoName: Wi-Fi Analyzer
+
+RepoType: git
+Repo: https://github.com/Komisek/wifi-analyzer.git
+
+Builds:
+  - versionName: 1.1.1
+    versionCode: 3
+    commit: v1.1.1
+    subdir: app
+    gradle:
+      - yes
+    scanignore:
+      - app/src/main/assets/oui/oui.bin
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.1.1
+CurrentVersionCode: 3

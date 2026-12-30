@@ -6,8 +6,8 @@ Local builds do not use GitHub Actions. You need a JDK and the Android SDK on th
 
 - **JDK 17** (Gradle and the Android Gradle Plugin in this repo target JVM 17)
 - **Android SDK**
-  - `platforms;android-35`
-  - `build-tools;35.0.0`
+  - `platforms;android-36`
+  - `build-tools;36.0.0`
   - `platform-tools` (for `adb`, optional for compile)
 
 Example on Ubuntu/Debian:
@@ -24,8 +24,8 @@ mv "$HOME/Android/Sdk/cmdline-tools/cmdline-tools" "$HOME/Android/Sdk/cmdline-to
 export ANDROID_HOME="$HOME/Android/Sdk"
 "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
   "platform-tools" \
-  "platforms;android-35" \
-  "build-tools;35.0.0"
+  "platforms;android-36" \
+  "build-tools;36.0.0"
 
 export PATH="$PATH:$ANDROID_HOME/platform-tools"
 ```
@@ -77,6 +77,16 @@ Then:
 ```
 
 The script **fails** if signing is not configured. It runs unit tests, builds `assembleRelease`, and copies the APK to `dist/wifi-analyzer-<versionName>.apk`.
+
+## Signed Play bundle
+
+Google Play wants an Android App Bundle. Use the same signing configuration as the release APK:
+
+```bash
+./scripts/build-bundle.sh
+```
+
+The script **fails** if signing is not configured. It runs unit tests, builds `bundleRelease`, and copies the AAB to `dist/wifi-analyzer-<versionName>.aab`. See [google-play.md](google-play.md).
 
 If you run `./gradlew assembleRelease` without a keystore, Gradle prints a warning and produces an **unsigned** APK so contributors can still compile. That unsigned APK is not suitable for distribution.
 

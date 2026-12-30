@@ -72,7 +72,13 @@ See [docs/channel-recommendations.md](docs/channel-recommendations.md) for how s
 - Nearby devices permission on Android 13+
 - Location services turned on (Android requires this for scan results)
 
-## Install from GitHub Releases
+## Install
+
+- **F-Droid:** coming soon
+- **Google Play:** coming soon
+- **GitHub Releases:** [github.com/Komisek/wifi-analyzer/releases](https://github.com/Komisek/wifi-analyzer/releases)
+
+### Install from GitHub Releases
 
 1. Open [GitHub Releases](https://github.com/Komisek/wifi-analyzer/releases) and download the latest `wifi-analyzer-X.Y.Z.apk`.
 2. On the phone, allow installs from the browser or file manager:
@@ -83,7 +89,7 @@ See [docs/channel-recommendations.md](docs/channel-recommendations.md) for how s
 You can also install over USB with debugging enabled:
 
 ```bash
-adb install -r wifi-analyzer-1.1.0.apk
+adb install -r wifi-analyzer-1.1.1.apk
 ```
 
 ### Faster scans
@@ -96,11 +102,13 @@ Android throttles Wi-Fi scans to **4 scans every 2 minutes**. To scan more often
 
 ## Privacy
 
-Scan results, connection details, measurement history, and quality-test results stay on the device. Nothing is uploaded, and the app has no analytics.
+Scan results, connection details, measurement history, and quality-test results stay on the device. The app has no analytics. A quality test sends probes only to the hosts listed below.
 
-The `INTERNET` permission is used only when you start a ping or TCP quality test. The test contacts the default gateway, `1.1.1.1`, and the optional host you enter.
+The `INTERNET` permission is used only when you start a ping or TCP quality test. The test contacts the default gateway, `1.1.1.1`, and the host you enter (default `example.com`).
 
 Location permission is used only because Android gates Wi-Fi scan results and unredacted SSID/BSSID behind it. The app does not read GPS coordinates.
+
+Full policy: [PRIVACY.md](PRIVACY.md).
 
 Vendor names come from the public IEEE Registration Authority MA-L, MA-M, and MA-S listings. That data is **not** covered by the MIT license. See [NOTICE](NOTICE) and [app/src/main/assets/oui/README.md](app/src/main/assets/oui/README.md).
 
@@ -109,7 +117,7 @@ Vendor names come from the public IEEE Registration Authority MA-L, MA-M, and MA
 You need:
 
 - JDK 17
-- Android SDK with platform 35 and build-tools 35.0.0
+- Android SDK with platform 36 and build-tools 36.0.0
 
 Debug APK (runs unit tests, then builds):
 
@@ -128,6 +136,14 @@ cp keystore.properties.example keystore.properties
 ```
 
 The signed APK is copied to `dist/wifi-analyzer-<versionName>.apk`.
+
+Signed Play bundle:
+
+```bash
+./scripts/build-bundle.sh
+```
+
+The signed AAB is copied to `dist/wifi-analyzer-<versionName>.aab`. Store publishing: [docs/google-play.md](docs/google-play.md) and [docs/fdroid/SUBMITTING.md](docs/fdroid/SUBMITTING.md).
 
 Manual commands:
 

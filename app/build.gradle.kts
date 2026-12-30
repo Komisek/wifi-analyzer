@@ -51,14 +51,14 @@ if (!hasReleaseSigning) {
 
 android {
     namespace = "cz.wifianalyzer"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "cz.wifianalyzer"
         minSdk = 31
-        targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        targetSdk = 36
+        versionCode = 3
+        versionName = "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -85,7 +85,19 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            // Git revision in the APK differs between a dirty local tree and a
+            // tagged F-Droid checkout. Disable it so release artifacts stay comparable.
+            vcsInfo {
+                include = false
+            }
         }
+    }
+
+    dependenciesInfo {
+        // Play-only dependency metadata is signed with a Google key and is not
+        // useful for F-Droid or reproducible APKs.
+        includeInApk = false
+        includeInBundle = false
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

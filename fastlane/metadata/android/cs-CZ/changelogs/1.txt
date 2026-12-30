@@ -1,0 +1,1 @@
+První vydání: živý Wi-Fi sken, graf obsazenosti kanálů, historie signálu a detaily připojení pro 2,4 / 5 / 6 GHz. České rozhraní. Aplikace funguje offline a nevyžaduje INTERNET.

@@ -1,0 +1,26 @@
+Wi-Fi Analyzer je bezplatná open-source aplikace pro přehled okolních Wi-Fi sítí, obsazenosti kanálů a aktuálního připojení. Je vydána pod licencí MIT.
+
+Rozhraní se řídí jazykem systému. Výchozí je angličtina, součástí je i čeština. Jazyk aplikace lze zvolit také v nastavení Androidu.
+
+Sítě
+Živý sken okolních přístupových bodů. Filtry pásem 2,4 GHz, 5 GHz a 6 GHz, hledání podle SSID nebo BSSID a řazení podle signálu, kanálu nebo názvu. Volitelné filtry podle zabezpečení a minimální síly signálu. Přístupové body se stejným SSID lze seskupit. U každé sítě je SSID, BSSID, RSSI, pásmo, kanál, frekvence, šířka kanálu, Wi-Fi standard, zabezpečení a výrobce z veřejných výpisů IEEE OUI.
+
+Kanály
+Graf obsazenosti kanálů kreslí překrývající se sítě podle šířky kanálu a síly signálu. Doporučené kanály mají skóre 0–100 vůči připojené síti. Graf označuje nepřekrývající se kanály 1 / 6 / 11 v pásmu 2,4 GHz, DFS kanály v 5 GHz a PSC kanály v 6 GHz.
+
+Signál
+Síla signálu v čase u připojené sítě a vybraných výsledků skenu. Graf ukazuje aktuální, minimální, průměrnou a maximální hodnotu dBm a značí roaming při změně BSSID.
+
+Připojení
+SSID, BSSID, RSSI, frekvence, kanál, šířka kanálu, TX/RX rychlost, IP adresy, brána, DNS, Wi-Fi standard a zabezpečení. Test kvality měří zpoždění, jitter a ztrátovost k bráně, 1.1.1.1 a hostiteli, kterého zvolíte.
+
+Historie
+Snímky, nahrávky RSSI a výsledky testu kvality se ukládají v zařízení. Měření lze otevřít, porovnat dvě měření, smazat a exportovat do CSV nebo JSON. Historii lze uchovávat 7, 30 nebo 90 dní.
+
+Podporované technologie: 2,4 / 5 / 6 GHz, Wi-Fi 4 až Wi-Fi 7, šířky kanálů 20 až 320 MHz a běžné typy zabezpečení včetně WPA3, WPA2, OWE a podnikových sítí.
+
+Požadavky: Android 12 nebo novější. Android vyžaduje oprávnění k poloze (a na Androidu 13+ k blízkým zařízením) pro výsledky Wi-Fi skenu. Služby určování polohy musí být zapnuté. Aplikace nečte GPS souřadnice.
+
+Soukromí: výsledky skenu, údaje o připojení, historie a výsledky testu kvality zůstávají v zařízení. Aplikace nemá účty, reklamy ani analytiku. Oprávnění INTERNET se použije jen při spuštění ping nebo TCP testu kvality.
+
+Zdrojový kód: https://github.com/Komisek/wifi-analyzer
